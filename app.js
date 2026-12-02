@@ -1527,6 +1527,7 @@ function pdfFilename(data){
   return `${customer} - TL ${date} - ${project}.pdf`;
 }
 
+let tagelohnPreviewBlob=null, tagelohnPreviewUrl=null, tagelohnPreviewFilename='';
 async function createPdf(options={}){
   const data=collect();
   syncCustomerEmail(data);
@@ -1592,6 +1593,19 @@ async function createPdf(options={}){
     }else{
       const blob=new Blob([out],{type:'application/pdf'});
       const filename=pdfFilename(data);
+      if(options.preview){
+        tagelohnPreviewBlob=blob;
+        tagelohnPreviewFilename=filename;
+        if(tagelohnPreviewUrl)URL.revokeObjectURL(tagelohnPreviewUrl);
+        tagelohnPreviewUrl=URL.createObjectURL(blob);
+        const frame=$('tagelohnPdfFrame');
+        if(frame)frame.src=tagelohnPreviewUrl;
+        const name=$('tagelohnPdfFilename');
+        if(name)name.textContent=filename;
+        markCurrentTagelohnPdfCreated();
+        show('tagelohnPdfPreview');
+        return true;
+      }
       // Auf mobilen Browsern, insbesondere iOS/iPadOS, gibt es keinen universellen
       // 'Speichern unter'-Dialog für Web-Downloads. Der System-Teilen-Dialog bietet
       // dort die Möglichkeit, die PDF über 'In Dateien sichern' an einem frei
@@ -2056,16 +2070,40 @@ async function createTagelohnPdfFromSummary(){
    if(editingReportIndex!==null&&reports[editingReportIndex])reports[editingReportIndex]={...reports[editingReportIndex],...current};
    else{reports.unshift(current);editingReportIndex=0;}
    save();render();
-   await createPdf({askLocation:true,saveReport:false});
+   await createPdf({preview:true,saveReport:false});
    updateTagelohnSummarySignatureStatus();
  }catch(err){
    console.error(err);
    alert('Die PDF konnte nicht erstellt werden: '+err.message);
  }finally{
-   if(btn){btn.disabled=false;btn.textContent='PDF erstellen';}
+   if(btn){btn.disabled=false;btn.textContent='PDF Vorschau';}
  }
 }
 $('saveWithoutSignature').onclick=createTagelohnPdfFromSummary;
+$('backFromTagelohnPdfPreview')?.addEventListener('click',()=>{
+  renderSummary();
+  show('summaryScreen');
+  updateTagelohnSummarySignatureStatus();
+});
+$('shareTagelohnPdf')?.addEventListener('click',async()=>{
+  if(!tagelohnPreviewBlob)return;
+  const btn=$('shareTagelohnPdf');
+  btn.disabled=true;
+  try{
+    const file=new File([tagelohnPreviewBlob],tagelohnPreviewFilename||'Tagelohnnachweis.pdf',{type:'application/pdf'});
+    if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
+      await navigator.share({files:[file]});
+    }else{
+      const a=document.createElement('a');
+      const url=URL.createObjectURL(tagelohnPreviewBlob);
+      a.href=url;a.download=tagelohnPreviewFilename||'Tagelohnnachweis.pdf';
+      a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+  }catch(err){
+    if(err?.name!=='AbortError'){console.error(err);alert('PDF konnte nicht geteilt werden: '+err.message);}
+  }finally{btn.disabled=false;}
+});
 
 
 window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector('nav');if(nav)nav.style.display=document.getElementById('home')?.classList.contains('active')?'none':'flex';document.body.classList.toggle('home-screen',document.getElementById('home')?.classList.contains('active'));

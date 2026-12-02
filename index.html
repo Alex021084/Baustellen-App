@@ -188,9 +188,20 @@
 <div class="tagelohnSummaryActions">
   <div id="tagelohnSignatureStatus" class="workflowStatus">Noch nicht unterschrieben</div>
   <button id="signNow" class="secondary workflowButton" type="button">✍️ Unterschreiben</button>
-  <button id="saveWithoutSignature" class="primary workflowButton" type="button">PDF erstellen</button>
+  <button id="saveWithoutSignature" class="primary workflowButton" type="button">PDF Vorschau</button>
   <button id="saveTagelohnFromSummary" class="secondary workflowButton saveDocumentButton" type="button">Dokument speichern</button>
 </div>
+</section>
+
+<section id="tagelohnPdfPreview" class="screen tagelohnPdfPreviewScreen">
+  <div class="title pdfPreviewHeader">
+    <div><small>Dokument prüfen</small><h2>PDF-Vorschau</h2><div id="tagelohnPdfFilename" class="hint"></div></div>
+    <button id="backFromTagelohnPdfPreview" type="button" class="secondary">Zurück zur Bearbeitung</button>
+  </div>
+  <div class="tagelohnPdfFrameWrap"><iframe id="tagelohnPdfFrame" title="PDF-Vorschau" loading="eager"></iframe></div>
+  <div class="tagelohnPdfPreviewFooter">
+    <button id="shareTagelohnPdf" type="button" class="primary">Sichern / Teilen</button>
+  </div>
 </section>
 
 <section id="signatureScreen" class="screen">
