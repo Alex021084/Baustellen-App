@@ -40,6 +40,7 @@ document.addEventListener('click', async function(event){
           return;
         }
         const signedData=collect();
+        syncCustomerEmail(signedData);
         signedData.signature=$('sig').toDataURL('image/png');
         signedData.signed=true;
         signedData.signedAt=new Date().toISOString();
@@ -61,6 +62,7 @@ document.addEventListener('click', async function(event){
 
       case 'saveTagelohnFromSummary': {
         const saved=collect();
+        syncCustomerEmail(saved);
         saved.signature=$('sig').toDataURL('image/png');
         saved.signed=hasSignature();
         saved.signedAt=saved.signed?(new Date().toISOString()):null;
@@ -250,7 +252,7 @@ let documentSendMode=false;
 const defaultCustomers=[{id:'dreyer',name:'Dreyer Hochbau GmbH & Co. KG',address:'Mühlenberg 12\n27404 Elsdorf'}];
 let customers=JSON.parse(localStorage.tagelohnCustomers||'null')||defaultCustomers;
 if(!Array.isArray(customers)) customers=[...defaultCustomers];
-customers=customers.map(c=>({...c,projects:Array.isArray(c.projects)?c.projects:[]}));
+customers=customers.map(c=>({...c,email:String(c.email||''),projects:Array.isArray(c.projects)?c.projects:[]}));
 // Bereits verwendete Bauvorhaben aus vorhandenen Nachweisen übernehmen.
 reports.forEach(r=>{const c=customers.find(x=>x.name===r.contractor);const project=String(r.project||'').trim();if(c&&project&&!c.projects.some(p=>p.toLowerCase()===project.toLowerCase()))c.projects.push(project);});
 let services=JSON.parse(localStorage.tagelohnServices||'null');
@@ -525,6 +527,11 @@ function collectReportEmployees(){
 }
 
 function persistCustomers(){localStorage.tagelohnCustomers=JSON.stringify(customers)}
+function syncCustomerEmail(data){
+  const customer=customers.find(c=>c.name===String(data?.contractor||'').trim());
+  const email=String(data?.email||'').trim();
+  if(customer && email!==String(customer.email||'')){customer.email=email;persistCustomers();renderCustomers();}
+}
 function persistServices(){localStorage.tagelohnServices=JSON.stringify(services)}
 let reportServices=JSON.parse(localStorage.tagesberichtServices||'null');
 if(!Array.isArray(reportServices)) reportServices=[];
@@ -742,6 +749,7 @@ function customerChanged(){
   const c=customers.find(x=>x.id===id); if(!c)return;
   $('contractorSelect').dataset.manualName=c.name;
   $('address').value=c.address;
+  const summaryEmail=$('summaryCustomerEmail'); if(summaryEmail) summaryEmail.value=c.email||'';
   renderProjectSelect('');
 }
 function contractorName(){
@@ -785,18 +793,19 @@ function renderCustomers(){
   customers.forEach(c=>{
     const d=document.createElement('div');d.className='archive';
     const projects=(c.projects||[]);
-    d.innerHTML=`<b>${esc(c.name)}</b><small>${esc(c.address).replaceAll('\n','<br>')}</small><small>${projects.length} ${projects.length===1?'Bauvorhaben':'Bauvorhaben'}</small><button class="del customerDel">Löschen</button>`;
+    d.innerHTML=`<b>${esc(c.name)}</b><small>${esc(c.address).replaceAll('\n','<br>')}</small>${c.email?`<small>${esc(c.email)}</small>`:''}<small>${projects.length} ${projects.length===1?'Bauvorhaben':'Bauvorhaben'}</small><button class="del customerDel">Löschen</button>`;
     d.querySelector('.customerDel').onclick=()=>{if(confirm('Kunden wirklich löschen?')){customers=customers.filter(x=>x.id!==c.id);persistCustomers();renderCustomers();renderProjectCustomerSelect();renderCustomerSelect($('contractorSelect').dataset.manualName||'')}};
     l.append(d);
   });
 }
 function addCustomer(){
-  const name=$('customerName').value.trim(),address=$('customerAddress').value.trim();
+  const name=$('customerName').value.trim(),address=$('customerAddress').value.trim(),email=$('customerEmail').value.trim();
   if(!name||!address){alert('Bitte Kundenname und Anschrift eingeben.');return}
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('Bitte eine gültige E-Mail-Adresse eingeben.');return}
   const existing=customers.find(c=>c.name.toLowerCase()===name.toLowerCase());
-  if(existing){existing.address=address}else customers.push({id:'c_'+Date.now(),name,address,projects:[]});
+  if(existing){existing.address=address;existing.email=email}else customers.push({id:'c_'+Date.now(),name,address,email,projects:[]});
   persistCustomers();
-  $('customerName').value='';$('customerAddress').value='';
+  $('customerName').value='';$('customerAddress').value='';$('customerEmail').value='';
   renderCustomers();renderCustomerSelect(name);renderProjectCustomerSelect(existing?.id||customers.find(c=>c.name===name)?.id||'');
   $('contractorSelect').dataset.manualName=name;
   $('address').value=address;
@@ -977,7 +986,7 @@ function renderSummary(){
       <div><b>Auftraggeber</b>${esc(data.contractor||'—')}</div>
       <div><b>Bauvorhaben</b>${esc(data.project||'—')}</div>
       <div><b>Anschrift</b>${esc(data.address||'—').replaceAll('\n','<br>')}</div>
-    </div></div>
+    </div><label class="summaryEmailField">E-Mail-Adresse (optional)<input id="summaryCustomerEmail" type="email" value="${esc(data.email||customers.find(c=>c.name===data.contractor)?.email||'')}" placeholder="name@beispiel.de"></label></div>
     <div class="summaryBlock"><div class="summaryBlockHead"><h3>Mitarbeiter und Leistungen</h3>${editPencil(2)}</div>
       ${rows?`<div style="overflow:auto"><table class="summaryTable"><thead><tr><th>Mitarbeiter</th><th>Leistung</th><th>Stunden</th><th>Anfang</th><th>Ende</th><th>Pause</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Keine Mitarbeiter eingetragen.</div>'}
     </div>
@@ -1064,7 +1073,7 @@ function fill(r){
     updateTagelohnSummarySignatureStatus();
   }
 }
-function collect(){return{date:$('date').value,contractor:contractorName(),address:$('address').value,project:$('project').value,client:$('client').value,employees:[...document.querySelectorAll('.employee')].map(d=>{const service=d.querySelector('.service').value;return {hours:parseHoursValue(d.querySelector('.hours').value),service,activity:service,name:d.querySelector('.name').value,start:d.querySelector('.start').value,end:d.querySelector('.end').value,pause:+d.querySelector('.pause').value||0}}),works:[...document.querySelectorAll('#works input')].map(x=>x.value).filter(Boolean),materials:[...document.querySelectorAll('#materials input')].map(x=>x.value).filter(Boolean),signature:$('sig').toDataURL()}}
+function collect(){const selectedCustomer=customers.find(c=>c.name===contractorName());return{date:$('date').value,contractor:contractorName(),address:$('address').value,email:$('summaryCustomerEmail')?.value.trim()??selectedCustomer?.email??'',project:$('project').value,client:$('client').value,employees:[...document.querySelectorAll('.employee')].map(d=>{const service=d.querySelector('.service').value;return {hours:parseHoursValue(d.querySelector('.hours').value),service,activity:service,name:d.querySelector('.name').value,start:d.querySelector('.start').value,end:d.querySelector('.end').value,pause:+d.querySelector('.pause').value||0}}),works:[...document.querySelectorAll('#works input')].map(x=>x.value).filter(Boolean),materials:[...document.querySelectorAll('#materials input')].map(x=>x.value).filter(Boolean),signature:$('sig').toDataURL()}}
 function save(){
   localStorage.tagelohn=JSON.stringify(reports);
   // Die Zählanzeige existiert nicht auf jeder Bildschirmansicht.
@@ -1472,6 +1481,7 @@ function pdfFilename(data){
 
 async function createPdf(options={}){
   const data=collect();
+  syncCustomerEmail(data);
   const markCurrentTagelohnPdfCreated=()=>{
     if(editingReportIndex===null || !reports[editingReportIndex])return;
     reports[editingReportIndex]={
@@ -1520,6 +1530,7 @@ async function createPdf(options={}){
     page.drawText(dateText,{x:(W-normal.widthOfTextAtSize(dateText,dateSize))/2,y:H-108,size:dateSize,font:normal});
     if(data.contractor)page.drawText(data.contractor,{x:54,y:H-158,size:11,font:bold});
     splitLines(data.address).slice(0,2).forEach((ln,i)=>page.drawText(ln,{x:54,y:H-(180+i*20),size:9.5,font:normal}));
+    if(data.email){cover(50,205,220,18);page.drawText(data.email,{x:54,y:H-220,size:9.5,font:normal});}
     cover(180,241,375,24);drawWrapped(page,normal,data.project||'',198,H-263,350,9.5,1,2);
     const rowTop=H-320,rowStep=20;
     data.employees.slice(0,12).forEach((e,i)=>{const y=rowTop-i*rowStep,hours=(parseHoursValue(e.hours)).toFixed(2).replace('.',',');if(hours!=='0,00')page.drawText(hours,{x:84,y,size:9.5,font:normal});if(e.service||e.activity)drawWrapped(page,normal,e.service||e.activity,145,y,92,9.2,1,2);if(e.name)page.drawText(e.name,{x:247,y,size:9.5,font:normal});if(e.start)page.drawText(e.start,{x:412,y,size:9.5,font:normal});if(e.end)page.drawText(e.end,{x:466,y,size:9.5,font:normal});if(Number(e.pause))page.drawText(String(e.pause),{x:517,y,size:9.5,font:normal})});
@@ -1991,6 +2002,7 @@ async function createTagelohnPdfFromSummary(){
  if(btn){btn.disabled=true;btn.textContent='PDF wird erstellt…';}
  try{
    const current=collect();
+   syncCustomerEmail(current);
    current.signed=hasSignature();
    current.signedAt=current.signed?(new Date().toISOString()):null;
    if(editingReportIndex!==null&&reports[editingReportIndex])reports[editingReportIndex]={...reports[editingReportIndex],...current};
