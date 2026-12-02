@@ -769,7 +769,7 @@ function contractorName(){
   const c=customers.find(x=>x.id===id); return c?.name||'';
 }
 let customersReturnScreen='home';
-function openCustomers(){customersReturnScreen=document.querySelector('.screen.active')?.id||'home';renderCustomers();renderProjectCustomerSelect();show('customers')}
+function openCustomers(){customersReturnScreen=document.querySelector('.screen.active')?.id||'home';renderCustomers();show('customers')}
 function renderProjectCustomerSelect(selectedId=''){
   const s=$('projectCustomerSelect'); if(!s)return;
   s.innerHTML=customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
@@ -806,7 +806,7 @@ function renderCustomers(){
     const projects=(c.projects||[]);
     d.innerHTML=`<b>${esc(c.name)}</b><small>${esc(c.address).replaceAll('\n','<br>')}</small>${c.email?`<small>${esc(c.email)}</small>`:''}<small>${projects.length} ${projects.length===1?'Bauvorhaben':'Bauvorhaben'}</small><div class="customerCardActions"><button type="button" class="customerEdit">Bearbeiten</button><button type="button" class="del customerDel">Löschen</button></div>`;
     d.querySelector('.customerEdit').onclick=()=>openCustomerEdit(c.id);
-    d.querySelector('.customerDel').onclick=()=>{if(confirm('Kunden wirklich löschen?')){customers=customers.filter(x=>x.id!==c.id);persistCustomers();renderCustomers();renderProjectCustomerSelect();renderCustomerSelect($('contractorSelect').dataset.manualName||'')}};
+    d.querySelector('.customerDel').onclick=()=>{if(confirm('Kunden wirklich löschen?')){customers=customers.filter(x=>x.id!==c.id);persistCustomers();renderCustomers();renderCustomerSelect($('contractorSelect').dataset.manualName||'')}};
     l.append(d);
   });
 }
@@ -841,7 +841,7 @@ function openCustomerEdit(customerId){
     // Bereits vorhandene Nachweise an die geänderten Stammdaten anpassen.
     reports.forEach(report=>{if(String(report.contractor||'').trim()===oldName){report.contractor=name;report.address=address;report.email=email;}});
     persistCustomers();save();
-    renderCustomers();renderProjectCustomerSelect(customerId);renderCustomerSelect(name);$('contractorSelect').dataset.manualName=name;$('address').value=address;
+    renderCustomers();renderCustomerSelect(name);$('contractorSelect').dataset.manualName=name;$('address').value=address;
     close();
   };
 }
@@ -854,7 +854,7 @@ function addCustomer(){
   if(existing){existing.address=address;existing.email=email}else customers.push({id:'c_'+Date.now(),name,address,email,projects:[]});
   persistCustomers();
   $('customerName').value='';$('customerAddress').value='';$('customerEmail').value='';
-  renderCustomers();renderCustomerSelect(name);renderProjectCustomerSelect(existing?.id||customers.find(c=>c.name===name)?.id||'');
+  renderCustomers();renderCustomerSelect(name);
   $('contractorSelect').dataset.manualName=name;
   $('address').value=address;
   alert('Kunde gespeichert.');
@@ -1914,7 +1914,7 @@ initTagesbericht();
 initReportSignature();
 $('addEmp').onclick=()=>addEmp();$('addWork').onclick=()=>item('works');$('addMat').onclick=()=>item('materials');
 $('homeBtn').onclick=()=>{if(archiveSelectedProject){archiveSelectedProject=null;render();return;}if(archiveSelectedContractor){archiveSelectedContractor=null;render();return;}show('tagelohnHome')};$('homeFromCustomers').onclick=()=>show(customersReturnScreen);
-$('manageCustomers').onclick=openCustomers;$('addCustomer').onclick=addCustomer;$('contractorSelect').onchange=customerChanged;$('projectSelect').onchange=projectChanged;$('projectCustomerSelect').onchange=renderProjectList;$('addProject').onclick=addProject;
+$('manageCustomers').onclick=openCustomers;$('addCustomer').onclick=addCustomer;$('contractorSelect').onchange=customerChanged;$('projectSelect').onchange=projectChanged;
 $('customersBtn')?.addEventListener('click',openCustomers);
 $('employeesBtn')?.addEventListener('click',openEmployees);$('homeFromServices').onclick=()=>show('managementHome');$('addService').onclick=addService; $('homeFromReportServices').onclick=()=>show('managementHome'); $('addReportService').onclick=addReportService;$('homeFromEmployees').onclick=()=>show('managementHome');$('addEmployee').onclick=addEmployee;
 $('save').onclick=()=>{reports.unshift(collect());save();render();show('archive')};$('pdf').onclick=()=>createPdf({askLocation:true,saveReport:true});
