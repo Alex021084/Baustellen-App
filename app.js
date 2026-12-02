@@ -804,11 +804,48 @@ function renderCustomers(){
   customers.forEach(c=>{
     const d=document.createElement('div');d.className='archive';
     const projects=(c.projects||[]);
-    d.innerHTML=`<b>${esc(c.name)}</b><small>${esc(c.address).replaceAll('\n','<br>')}</small>${c.email?`<small>${esc(c.email)}</small>`:''}<small>${projects.length} ${projects.length===1?'Bauvorhaben':'Bauvorhaben'}</small><button class="del customerDel">Löschen</button>`;
+    d.innerHTML=`<b>${esc(c.name)}</b><small>${esc(c.address).replaceAll('\n','<br>')}</small>${c.email?`<small>${esc(c.email)}</small>`:''}<small>${projects.length} ${projects.length===1?'Bauvorhaben':'Bauvorhaben'}</small><div class="customerCardActions"><button type="button" class="customerEdit">Bearbeiten</button><button type="button" class="del customerDel">Löschen</button></div>`;
+    d.querySelector('.customerEdit').onclick=()=>openCustomerEdit(c.id);
     d.querySelector('.customerDel').onclick=()=>{if(confirm('Kunden wirklich löschen?')){customers=customers.filter(x=>x.id!==c.id);persistCustomers();renderCustomers();renderProjectCustomerSelect();renderCustomerSelect($('contractorSelect').dataset.manualName||'')}};
     l.append(d);
   });
 }
+
+function openCustomerEdit(customerId){
+  const customer=customers.find(c=>c.id===customerId); if(!customer)return;
+  let draft={name:customer.name,address:customer.address,email:customer.email||'',projects:[...(customer.projects||[])]};
+  document.getElementById('customerEditModal')?.remove();
+  const overlay=document.createElement('div'); overlay.id='customerEditModal'; overlay.className='customerEditOverlay';
+  overlay.innerHTML=`<section class="customerEditDialog" role="dialog" aria-modal="true" aria-labelledby="customerEditTitle">
+    <button type="button" class="customerEditClose" aria-label="Schließen">×</button><h2 id="customerEditTitle">Kunden bearbeiten</h2>
+    <label>Kundenname<input id="editCustomerName" value="${esc(draft.name)}"></label>
+    <label>Anschrift<textarea id="editCustomerAddress">${esc(draft.address)}</textarea></label>
+    <label>E-Mail-Adresse (optional)<input id="editCustomerEmail" type="email" value="${esc(draft.email)}" placeholder="name@beispiel.de"></label>
+    <div class="customerEditProjects"><h3>Bauvorhaben verwalten</h3><div id="editCustomerProjectList"></div>
+      <div class="customerEditAddProject"><input id="editCustomerProjectName" placeholder="Neues Bauvorhaben"><button type="button" id="editCustomerAddProject">Hinzufügen</button></div>
+    </div><div class="customerEditActions"><button type="button" id="editCustomerCancel">Abbrechen</button><button type="button" class="primary" id="editCustomerSave">Änderungen speichern</button></div>
+  </section>`;
+  document.body.append(overlay);
+  const close=()=>overlay.remove();
+  const drawProjects=()=>{const list=overlay.querySelector('#editCustomerProjectList');list.innerHTML='';if(!draft.projects.length){list.innerHTML='<p class="hint">Noch keine Bauvorhaben angelegt.</p>';return;}draft.projects.forEach((project,index)=>{const row=document.createElement('div');row.className='customerEditProjectRow';const label=document.createElement('span');label.textContent=project;const remove=document.createElement('button');remove.type='button';remove.textContent='Entfernen';remove.onclick=()=>{draft.projects.splice(index,1);drawProjects()};row.append(label,remove);list.append(row)});};
+  drawProjects();
+  overlay.querySelector('.customerEditClose').onclick=close;overlay.querySelector('#editCustomerCancel').onclick=close;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+  overlay.querySelector('#editCustomerAddProject').onclick=()=>{const input=overlay.querySelector('#editCustomerProjectName'),value=input.value.trim();if(!value)return;if(draft.projects.some(p=>p.toLowerCase()===value.toLowerCase())){alert('Dieses Bauvorhaben gibt es bereits.');return}draft.projects.push(value);input.value='';drawProjects()};
+  overlay.querySelector('#editCustomerSave').onclick=()=>{
+    const name=overlay.querySelector('#editCustomerName').value.trim(),address=overlay.querySelector('#editCustomerAddress').value.trim(),email=overlay.querySelector('#editCustomerEmail').value.trim();
+    if(!name||!address){alert('Bitte Kundenname und Anschrift eingeben.');return}
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('Bitte eine gültige E-Mail-Adresse eingeben.');return}
+    if(customers.some(c=>c.id!==customerId&&c.name.toLowerCase()===name.toLowerCase())){alert('Ein Kunde mit diesem Namen existiert bereits.');return}
+    const oldName=customer.name,oldAddress=customer.address;customer.name=name;customer.address=address;customer.email=email;customer.projects=[...draft.projects];
+    // Bereits vorhandene Nachweise an die geänderten Stammdaten anpassen.
+    reports.forEach(report=>{if(String(report.contractor||'').trim()===oldName){report.contractor=name;report.address=address;report.email=email;}});
+    persistCustomers();save();
+    renderCustomers();renderProjectCustomerSelect(customerId);renderCustomerSelect(name);$('contractorSelect').dataset.manualName=name;$('address').value=address;
+    close();
+  };
+}
+
 function addCustomer(){
   const name=$('customerName').value.trim(),address=$('customerAddress').value.trim(),email=$('customerEmail').value.trim();
   if(!name||!address){alert('Bitte Kundenname und Anschrift eingeben.');return}

@@ -3509,3 +3509,15 @@ body.home-screen #home.active .startChoices {
 .summaryEmailField{display:block;margin:12px 0 0;font-weight:600;}
 .summaryEmailField input{display:block;width:100%;margin-top:6px;box-sizing:border-box;}
 .summaryEmailField small{display:block;margin-top:6px;color:#737b87;font-size:13px;font-weight:400;line-height:1.4;}
+
+/* Kunden bearbeiten: Stammdaten und Bauvorhaben in einem Dialog */
+.customerCardActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.customerCardActions button{padding:9px 16px;border-radius:11px;font-weight:700}
+.customerCardActions .customerEdit{background:#eaf3ff;color:#185b9c;border:1px solid #b8d5f3}
+.customerEditOverlay{position:fixed;inset:0;z-index:2147483100;background:rgba(12,20,30,.62);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.customerEditDialog{position:relative;width:min(100%,620px);max-height:calc(100dvh - 32px);overflow-y:auto;background:#fff;border-radius:22px;padding:24px 20px 20px;box-shadow:0 18px 60px rgba(0,0,0,.3);box-sizing:border-box;color:#1c2935}
+.customerEditDialog h2{margin:0 48px 18px 0}.customerEditDialog label{display:block;margin:12px 0;font-weight:650}.customerEditDialog input,.customerEditDialog textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:13px;border:1px solid #ccd6df;border-radius:12px;font:inherit;background:#f8fafc;color:#1c2935}.customerEditDialog textarea{min-height:84px;resize:vertical}
+.customerEditClose{position:absolute;right:14px;top:12px;width:40px;height:40px;border:0;border-radius:50%;background:#eef2f6;font-size:26px;color:#425466}
+.customerEditProjects{margin-top:20px;padding-top:16px;border-top:1px solid #e3e8ed}.customerEditProjects h3{margin:0 0 10px}.customerEditProjectRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #edf0f3}.customerEditProjectRow button{background:#fff0f0;color:#bd2525;border:0;border-radius:9px;padding:7px 10px}
+.customerEditAddProject{display:flex;gap:8px;margin-top:12px}.customerEditAddProject input{flex:1;min-width:0;margin:0}.customerEditAddProject button{border:0;border-radius:11px;background:#eaf3ff;color:#185b9c;padding:0 14px;font-weight:700;white-space:nowrap}
+.customerEditActions{display:flex;gap:10px;margin-top:20px}.customerEditActions button{flex:1;min-height:48px;border-radius:12px;font-weight:700}.customerEditActions button:first-child{background:#eef2f6;color:#425466;border:0}
