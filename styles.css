@@ -3508,3 +3508,4 @@ body.home-screen #home.active .startChoices {
 /* Optionale Kunden-E-Mail in der Zusammenfassung */
 .summaryEmailField{display:block;margin:12px 0 0;font-weight:600;}
 .summaryEmailField input{display:block;width:100%;margin-top:6px;box-sizing:border-box;}
+.summaryEmailField small{display:block;margin-top:6px;color:#737b87;font-size:13px;font-weight:400;line-height:1.4;}

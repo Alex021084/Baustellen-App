@@ -532,6 +532,17 @@ function syncCustomerEmail(data){
   const email=String(data?.email||'').trim();
   if(customer && email!==String(customer.email||'')){customer.email=email;persistCustomers();renderCustomers();}
 }
+
+// E-Mail kann erst beim Kundentermin erfragt werden: direkt beim Eingeben in den
+// Stammdaten sichern, nicht erst beim Erstellen der PDF.
+document.addEventListener('change',event=>{
+  if(event.target?.id!=='summaryCustomerEmail')return;
+  const customer=customers.find(c=>c.name===contractorName());
+  if(!customer)return;
+  customer.email=String(event.target.value||'').trim();
+  persistCustomers();
+  renderCustomers();
+});
 function persistServices(){localStorage.tagelohnServices=JSON.stringify(services)}
 let reportServices=JSON.parse(localStorage.tagesberichtServices||'null');
 if(!Array.isArray(reportServices)) reportServices=[];
@@ -986,7 +997,7 @@ function renderSummary(){
       <div><b>Auftraggeber</b>${esc(data.contractor||'—')}</div>
       <div><b>Bauvorhaben</b>${esc(data.project||'—')}</div>
       <div><b>Anschrift</b>${esc(data.address||'—').replaceAll('\n','<br>')}</div>
-    </div><label class="summaryEmailField">E-Mail-Adresse (optional)<input id="summaryCustomerEmail" type="email" value="${esc(data.email||customers.find(c=>c.name===data.contractor)?.email||'')}" placeholder="name@beispiel.de"></label></div>
+    </div><label class="summaryEmailField">E-Mail-Adresse des Kunden (hier vor Ort eintragen, optional)<input id="summaryCustomerEmail" type="email" autocomplete="email" value="${esc(data.email||customers.find(c=>c.name===data.contractor)?.email||'')}" placeholder="name@beispiel.de"><small>Die Adresse wird in den Kunden-Stammdaten gespeichert und unter der Anschrift in die PDF übernommen.</small></label></div>
     <div class="summaryBlock"><div class="summaryBlockHead"><h3>Mitarbeiter und Leistungen</h3>${editPencil(2)}</div>
       ${rows?`<div style="overflow:auto"><table class="summaryTable"><thead><tr><th>Mitarbeiter</th><th>Leistung</th><th>Stunden</th><th>Anfang</th><th>Ende</th><th>Pause</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">Keine Mitarbeiter eingetragen.</div>'}
     </div>
