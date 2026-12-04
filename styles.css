@@ -3566,7 +3566,7 @@ body:has(#tagelohnPdfPreview.active) nav{
 .tagelohnEmployeeWizardActions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
 .tagelohnEmployeeWizardActions button{min-height:48px;padding:10px 20px}
 .tagelohnActivityChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tagelohnActivityChoice{min-height:58px;padding:12px;border:1px solid #cbd5df;border-radius:12px;background:#f8fafc;color:#182330;font:inherit;font-weight:650;text-align:left}
+.tagelohnActivityChoice{min-height:58px;padding:12px;border:1px solid #cbd5df;border-radius:12px;background:#f8fafc;color:#182330;font:inherit;font-weight:650;text-align:center;display:flex;align-items:center;justify-content:center;}
 .tagelohnActivityChoice:active{background:#e8f2ff;border-color:#8bbcf5}
 .tagelohnTimeMode{display:grid;gap:12px;margin:18px 0}
 .tagelohnTimeMode label{display:flex;flex-direction:row;align-items:center;gap:10px;padding:12px;border:1px solid #d5dde5;border-radius:12px;background:#f8fafc;margin:0}
