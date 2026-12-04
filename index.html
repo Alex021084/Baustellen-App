@@ -2,7 +2,7 @@
 <html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a84ff"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><title>Baustellen-App</title>
-<link rel="stylesheet" href="styles.css?v50"></head><body>
+<link rel="stylesheet" href="styles.css?v51"></head><body>
 <header><div><small>Baustelle</small><h1>Tagelohnnachweis</h1></div><button id="new">＋</button></header>
 <main>
 <section id="home" class="screen active startScreen">
@@ -125,6 +125,7 @@
 <button class="card" id="manageTagelohnServicesGlobal"><span class="constructionCardIcon" aria-hidden="true">⚙️</span><span><b>Leistungen Tagelohn</b><small>Leistungen für den Tagelohnnachweis verwalten</small></span>›</button>
 <button class="card" id="manageReportServicesGlobal"><span class="constructionCardIcon" aria-hidden="true">📝</span><span><b>Funktionen Tagesbericht</b><small>Funktionen für den Tagesbericht verwalten</small></span>›</button>
 <button class="card" id="manageCustomersGlobal"><span class="constructionCardIcon" aria-hidden="true">🏢</span><span><b>Kunden</b><small>Kunden und Bauvorhaben verwalten</small></span>›</button>
+<button class="card" id="manageMaterialsGlobal"><span class="constructionCardIcon" aria-hidden="true">📦</span><span><b>Material</b><small>Materialien und Kategorien verwalten</small></span>›</button>
 </div>
 </section>
 
@@ -138,6 +139,21 @@
 <div class="title"><h2>Funktionen Tagesbericht</h2><button id="homeFromReportServices">Verwaltung</button></div>
 <div class="panel addPanel"><div class="addBar"><input id="reportServiceName" placeholder="Neue Funktion..." aria-label="Neue Tagesbericht-Leistung"><button id="addReportService" class="primary saveManage">Speichern</button></div></div>
 <div class="panel"><h2>Vorhandene Funktionen</h2><div id="reportServiceList"></div></div>
+</section>
+
+<section id="materialManager" class="screen">
+<div class="title"><h2>Material verwalten</h2><button id="homeFromMaterials">Stammdaten</button></div>
+<div class="panel addPanel">
+  <h3>Kategorie anlegen</h3>
+  <div class="addBar"><input id="materialCategoryName" placeholder="Neue Kategorie, z. B. Schüttgüter" aria-label="Neue Materialkategorie"><button id="addMaterialCategory" class="primary saveManage">Hinzufügen</button></div>
+  <div id="materialCategoryList" class="materialCategoryList"></div>
+</div>
+<div class="panel">
+  <h2>Materialien</h2>
+  <label>Kategorie<select id="materialManagerCategory" aria-label="Kategorie auswählen"></select></label>
+  <div class="addBar"><input id="materialName" placeholder="Materialname" aria-label="Materialname"><input id="materialUnit" placeholder="Einheit (z. B. t, m³, Stück)" aria-label="Einheit" style="max-width:180px"><button id="addMaterial" class="primary saveManage">Speichern</button></div>
+  <div id="materialManagerList"></div>
+</div>
 </section>
 
 <section id="employeeManager" class="screen">
@@ -237,4 +253,4 @@
   <button id="navBack" type="button">‹<small>Zurück</small></button>
 </nav>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<script src="app.js?v=universal-popups-v53"></script></body></html>
+<script src="app.js?v=materialverwaltung-v54"></script></body></html>

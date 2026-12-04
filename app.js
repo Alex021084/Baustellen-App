@@ -509,7 +509,7 @@ function initTagesberichtWorks(){
   if(!works||!materials)return;
   works.innerHTML=''; materials.innerHTML='';
   (reportWorkEntries.length?reportWorkEntries:['']).forEach(v=>addReportListEntry('reportWorksEntries',v));
-  (reportMaterialEntries.length?reportMaterialEntries:['']).forEach(v=>addReportListEntry('reportMaterialsEntries',v));
+  reportMaterialEntries.forEach(v=>addReportListEntry('reportMaterialsEntries',v));
 }
 function collectReportList(containerId){
   return [...document.querySelectorAll(`#${containerId} input`)].map(x=>x.value.trim()).filter(Boolean);
@@ -524,6 +524,48 @@ function collectReportEmployees(){
     pause:+(d.querySelector('.reportPause')?.value||0),
     hours:+(d.querySelector('.reportHours')?.value||0)
   })).filter(e=>e.name||e.role||e.start||e.end);
+}
+
+function renderMaterialManager(){
+  const select=$('materialManagerCategory');if(!select)return;
+  const previous=select.value;
+  select.innerHTML=materialCatalog.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+  if(previous&&materialCatalog.some(c=>c.name===previous))select.value=previous;
+  const categoryList=$('materialCategoryList');if(categoryList){categoryList.innerHTML='';materialCatalog.forEach((cat,index)=>{const chip=document.createElement('div');chip.className='materialCategoryRow';chip.innerHTML=`<span>${esc(cat.name)} <small>(${cat.items.length})</small></span><button type="button" aria-label="Kategorie löschen">×</button>`;chip.querySelector('button').onclick=()=>{if(!confirm(`Kategorie "${cat.name}" und alle zugehörigen Materialien löschen?`))return;materialCatalog.splice(index,1);persistMaterialCatalog();renderMaterialManager()};categoryList.append(chip)});}
+  renderMaterialManagerList();
+}
+function renderMaterialManagerList(){
+  const list=$('materialManagerList'),category=$('materialManagerCategory')?.value;
+  if(!list)return;list.innerHTML='';
+  const cat=materialCatalog.find(c=>c.name===category);
+  if(!cat){list.innerHTML='<div class="empty">Noch keine Kategorie angelegt.</div>';return;}
+  if(!cat.items.length)list.innerHTML='<div class="empty">In dieser Kategorie sind noch keine Materialien.</div>';
+  cat.items.forEach((item,index)=>{const row=document.createElement('div');row.className='materialManagerRow';row.innerHTML=`<span><b>${esc(item.name)}</b><small>${esc(item.unit||'Einheit nicht angegeben')}</small></span><button type="button" class="del" aria-label="Material löschen">×</button>`;row.querySelector('button').onclick=()=>{cat.items.splice(index,1);persistMaterialCatalog();renderMaterialManagerList()};list.append(row)});
+}
+function addMaterialCategory(){
+  const input=$('materialCategoryName'),name=input.value.trim();if(!name)return;
+  if(materialCatalog.some(c=>c.name.toLowerCase()===name.toLowerCase())){alert('Diese Kategorie gibt es bereits.');return;}
+  materialCatalog.push({name,items:[]});persistMaterialCatalog();input.value='';renderMaterialManager();$('materialManagerCategory').value=name;renderMaterialManagerList();
+}
+function addMaterialToCatalog(){
+  const category=$('materialManagerCategory')?.value,name=$('materialName')?.value.trim(),unit=$('materialUnit')?.value.trim();
+  const cat=materialCatalog.find(c=>c.name===category);if(!cat){alert('Bitte zuerst eine Kategorie anlegen.');return;}if(!name){alert('Bitte einen Materialnamen eingeben.');return;}
+  if(cat.items.some(x=>x.name.toLowerCase()===name.toLowerCase())){alert('Dieses Material gibt es in der Kategorie bereits.');return;}
+  cat.items.push({name,unit});persistMaterialCatalog();$('materialName').value='';$('materialUnit').value='';renderMaterialManagerList();
+}
+function openMaterialPicker(){
+  let modal=$('reportMaterialPicker');
+  if(!modal){modal=document.createElement('div');modal.id='reportMaterialPicker';modal.className='servicePickerOverlay';modal.innerHTML=`<div class="servicePickerDialog materialPickerDialog" role="dialog" aria-modal="true" aria-labelledby="reportMaterialPickerTitle"><button type="button" class="servicePickerClose" aria-label="Schließen">×</button><div class="materialPickerStep">Auswahl</div><h2 id="reportMaterialPickerTitle">Material auswählen</h2><input id="materialPickerSearch" class="materialPickerSearch" placeholder="Material suchen…" autocomplete="off"><div id="materialPickerBody" class="servicePickerButtons"></div><div class="materialPickerActions"><button type="button" id="materialPickerBack" class="secondary" style="display:none">Zurück</button><button type="button" id="materialPickerCancel" class="secondary">Abbrechen</button></div></div>`;document.body.append(modal);}
+  const title=modal.querySelector('#reportMaterialPickerTitle'),body=modal.querySelector('#materialPickerBody'),search=modal.querySelector('#materialPickerSearch'),back=modal.querySelector('#materialPickerBack');
+  let category=null,chosen=null;
+  const close=()=>modal.classList.remove('open');
+  const renderCategories=()=>{category=null;chosen=null;title.textContent='Kategorie auswählen';search.value='';search.placeholder='Kategorie suchen…';back.style.display='none';body.innerHTML='';materialCatalog.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.textContent=c.name;b.onclick=()=>{category=c;renderItems()};body.append(b)});};
+  const renderItems=()=>{title.textContent=category.name;search.value='';search.placeholder='Material suchen…';back.style.display='inline-flex';body.innerHTML='';category.items.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.textContent=item.name+(item.unit?' · '+item.unit:'');b.onclick=()=>{chosen=item;renderQuantity()};body.append(b)});if(!category.items.length)body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien angelegt.</p>';};
+  const renderQuantity=()=>{title.textContent=chosen.name;body.innerHTML=`<label class="materialQuantityLabel">Menge<input id="materialPickerQuantity" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Menge"></label><p class="materialUnitHint">Einheit: ${esc(chosen.unit||'—')}</p><button type="button" class="primary materialPickerAdd" id="materialPickerAdd">Material übernehmen</button>`;body.querySelector('#materialPickerAdd').onclick=()=>{const qty=body.querySelector('#materialPickerQuantity').value.trim();if(!qty||Number(qty)<=0){alert('Bitte eine gültige Menge eingeben.');return;}const label=`${chosen.name} – ${qty.replace('.',',')}${chosen.unit?' '+chosen.unit:''}`;addReportListEntry('reportMaterialsEntries',label);close();};body.querySelector('#materialPickerQuantity').focus();};
+  search.oninput=()=>{const q=search.value.toLocaleLowerCase('de');[...body.querySelectorAll('button.serviceChoiceButton')].forEach(b=>b.hidden=!b.textContent.toLocaleLowerCase('de').includes(q));};
+  back.onclick=renderCategories;modal.querySelector('#materialPickerCancel').onclick=close;modal.querySelector('.servicePickerClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close()};
+  if(!materialCatalog.length||!materialCatalog.some(c=>c.items.length)){alert('Bitte lege zuerst unter Stammdaten Kategorien und Materialien an.');return;}
+  modal.classList.add('open');renderCategories();
 }
 
 function persistCustomers(){localStorage.tagelohnCustomers=JSON.stringify(customers)}
@@ -547,6 +589,9 @@ function persistServices(){localStorage.tagelohnServices=JSON.stringify(services
 let reportServices=JSON.parse(localStorage.tagesberichtServices||'null');
 if(!Array.isArray(reportServices)) reportServices=[];
 function persistReportServices(){localStorage.tagesberichtServices=JSON.stringify(reportServices)}
+let materialCatalog=JSON.parse(localStorage.tagesberichtMaterials||'null');
+if(!Array.isArray(materialCatalog))materialCatalog=[];
+function persistMaterialCatalog(){localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog)}
 function persistEmployees(){localStorage.tagelohnEmployees=JSON.stringify(employees)}
 function openServices(){renderServices();show('services')}
 function renderServices(){
@@ -1957,6 +2002,11 @@ $('openManagementGlobal').onclick=()=>show('managementHome');
 $('manageEmployeesGlobal').onclick=openEmployees;
 $('manageTagelohnServicesGlobal').onclick=openServices; $('manageReportServicesGlobal').onclick=openReportServices;
 $('manageCustomersGlobal').onclick=openCustomers;
+$('manageMaterialsGlobal').onclick=()=>{renderMaterialManager();show('materialManager')};
+$('homeFromMaterials').onclick=()=>show('managementHome');
+$('addMaterialCategory').onclick=addMaterialCategory;
+$('addMaterial').onclick=addMaterialToCatalog;
+$('materialManagerCategory')?.addEventListener('change',renderMaterialManagerList);
 $('backToStartFromManagement').onclick=()=>show('home');
 $('openTagesbericht').onclick=()=>{navigationHistory=[];initTagesbericht();show('tagesbericht');navigationHistory=[]};
 $('reportNext')?.addEventListener('click',()=>{initTagesberichtEmployees();show('tagesberichtEmployees')});
@@ -1972,7 +2022,7 @@ function continueTagesberichtEmployees(){
 }
 $('reportEmployeeNext')?.addEventListener('click',continueTagesberichtEmployees);
 $('reportAddWork')?.addEventListener('click',()=>addReportListEntry('reportWorksEntries'));
-$('reportAddMaterial')?.addEventListener('click',()=>addReportListEntry('reportMaterialsEntries'));
+$('reportAddMaterial')?.addEventListener('click',openMaterialPicker);
 $('reportWorksNext')?.addEventListener('click',()=>{const modal=$('reportSignatureModal');modal?.classList.remove('open');modal?.setAttribute('aria-hidden','true');renderTagesberichtSummary();clearReportSignature();$('reportSignerName').value='';show('tagesberichtSummary',{replaceHistory:false})});
 $('reportSummaryBack')?.addEventListener('click',()=>show('tagesberichtWorks',{replaceHistory:false}));
 $('clearReportSig')?.addEventListener('click',clearReportSignature);
