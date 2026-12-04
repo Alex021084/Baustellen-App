@@ -3757,3 +3757,42 @@ body:has(#tagelohnPdfPreview.active) nav{
 #tagelohnMaterialEntryPopup .tagelohnDnChoices .tagelohnMaterialUnit:active{border-color:#f59e0b;background:#fff7e6}
 #tagelohnMaterialEntryPopup .serviceChoiceButton{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 #tagelohnMaterialEntryPopup .serviceChoiceButton small{font-size:13px;color:#718096;font-weight:600}
+
+
+/* Materialauswahl: zentrierte System-Kacheln und kompakte zweispaltige Artikelliste */
+#tagelohnMaterialEntryPopup .serviceChoiceButton{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:5px;min-height:76px;padding:14px 12px;
+}
+#tagelohnMaterialEntryPopup .serviceChoiceButton span{width:100%;text-align:center}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticleList{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  max-height:min(52dvh,560px);overflow:auto;padding:2px;
+}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticle{
+  min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 76px 38px;
+  align-items:center;gap:7px;padding:11px 9px;border:1px solid #d7e0e9;
+  border-radius:14px;background:#f8fafc;
+}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticleName{
+  min-width:0;font-size:14px;line-height:1.25;font-weight:750;color:#1c293b;
+  overflow-wrap:anywhere;
+}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticleName small{
+  display:block;margin-top:4px;color:#718096;font-size:12px;font-weight:650;
+}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticle input{
+  width:100%;min-width:0;box-sizing:border-box;height:42px;padding:0 7px;
+  border:1px solid #cbd6e2;border-radius:10px;background:#fff;
+  font:inherit;font-size:15px;text-align:center;
+}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticleAdd{
+  width:38px;height:42px;border:0;border-radius:10px;background:#fff1cf;
+  color:#9a5a00;font-size:23px;font-weight:800;
+}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticleAdd.added{
+  background:#e4f5e9;color:#197344;
+}
+@media(max-width:600px){
+  #tagelohnMaterialEntryPopup .tagelohnMaterialArticleList{grid-template-columns:1fr}
+}
