@@ -4157,3 +4157,14 @@ button, select, input, textarea, .tagelohnActivityChoice, .serviceChoiceButton{
 #tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnTypeChoices .serviceChoiceButton + .serviceChoiceButton{
   margin-top:16px !important;
 }
+
+/* Einträge in Arbeiten und Materialien per Pfeiltasten sortieren */
+.item{align-items:center;gap:7px}
+.item>input{flex:1;min-width:0}
+.itemReorder{display:flex;flex-direction:column;gap:3px;flex:0 0 38px}
+.itemMove{width:38px!important;height:23px;padding:0;border:1px solid #d5dee8;border-radius:7px;background:#f4f7fa;color:#344256;font-size:15px;font-weight:800;line-height:1}
+.itemMove:disabled{opacity:.28;cursor:default}
+.item>.del{width:38px;height:49px;flex:0 0 38px;font-size:19px}
+/* Mehr Luft zwischen Materialkategorien und sauber zentrierte Zurück-Schaltfläche */
+#tagelohnMaterialEntryPopup .servicePickerButtons{gap:16px;row-gap:16px}
+#tagelohnMaterialEntryPopup .materialPickerActions button{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.2}

@@ -1175,11 +1175,26 @@ function item(id,v=''){
   input.setAttribute('data-form-type','other');
   input.placeholder='Eintrag eingeben…';
   input.setAttribute('aria-label','Eintrag eingeben');
+  const reorder=document.createElement('div');
+  reorder.className='itemReorder';
+  const up=document.createElement('button');
+  up.type='button'; up.className='itemMove'; up.textContent='↑';
+  up.setAttribute('aria-label','Eintrag nach oben verschieben');
+  const down=document.createElement('button');
+  down.type='button'; down.className='itemMove'; down.textContent='↓';
+  down.setAttribute('aria-label','Eintrag nach unten verschieben');
   const del=document.createElement('button');
   del.type='button'; del.className='del'; del.setAttribute('aria-label','Eintrag entfernen'); del.textContent='×';
-  del.onclick=()=>d.remove();
-  d.append(input,del);
+  const refreshMoveButtons=()=>{
+    const rows=[...$(id).querySelectorAll(':scope > .item')], index=rows.indexOf(d);
+    up.disabled=index<=0; down.disabled=index<0||index===rows.length-1;
+  };
+  up.onclick=()=>{const prev=d.previousElementSibling;if(prev) d.parentNode.insertBefore(d,prev);refreshMoveButtons();const next=d.nextElementSibling;if(next){const rows=[...$(id).querySelectorAll(':scope > .item')];rows.forEach((row,i)=>{const a=row.querySelector('.itemMove[aria-label="Eintrag nach oben verschieben"]'),b=row.querySelector('.itemMove[aria-label="Eintrag nach unten verschieben"]');if(a)a.disabled=i===0;if(b)b.disabled=i===rows.length-1;});}};
+  down.onclick=()=>{const next=d.nextElementSibling;if(next)d.parentNode.insertBefore(next,d);const rows=[...$(id).querySelectorAll(':scope > .item')];rows.forEach((row,i)=>{const a=row.querySelector('.itemMove[aria-label="Eintrag nach oben verschieben"]'),b=row.querySelector('.itemMove[aria-label="Eintrag nach unten verschieben"]');if(a)a.disabled=i===0;if(b)b.disabled=i===rows.length-1;});};
+  del.onclick=()=>{d.remove();const rows=[...$(id).querySelectorAll(':scope > .item')];rows.forEach((row,i)=>{const a=row.querySelector('.itemMove[aria-label="Eintrag nach oben verschieben"]'),b=row.querySelector('.itemMove[aria-label="Eintrag nach unten verschieben"]');if(a)a.disabled=i===0;if(b)b.disabled=i===rows.length-1;});};
+  reorder.append(up,down);d.append(input,reorder,del);
   $(id).append(d);
+  const rows=[...$(id).querySelectorAll(':scope > .item')];rows.forEach((row,i)=>{const a=row.querySelector('.itemMove[aria-label="Eintrag nach oben verschieben"]'),b=row.querySelector('.itemMove[aria-label="Eintrag nach unten verschieben"]');if(a)a.disabled=i===0;if(b)b.disabled=i===rows.length-1;});
   if(!v) input.value='';
 }
 
