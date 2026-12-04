@@ -556,15 +556,16 @@ function addMaterialToCatalog(){
 function openMaterialPicker(){
   let modal=$('reportMaterialPicker');
   if(!modal){modal=document.createElement('div');modal.id='reportMaterialPicker';modal.className='servicePickerOverlay';modal.innerHTML=`<div class="servicePickerDialog materialPickerDialog" role="dialog" aria-modal="true" aria-labelledby="reportMaterialPickerTitle"><button type="button" class="servicePickerClose" aria-label="Schließen">×</button><div class="materialPickerStep">Auswahl</div><h2 id="reportMaterialPickerTitle">Material auswählen</h2><input id="materialPickerSearch" class="materialPickerSearch" placeholder="Material suchen…" autocomplete="off"><div id="materialPickerBody" class="servicePickerButtons"></div><div class="materialPickerActions"><button type="button" id="materialPickerBack" class="secondary" style="display:none">Zurück</button><button type="button" id="materialPickerCancel" class="secondary">Abbrechen</button></div></div>`;document.body.append(modal);}
-  const title=modal.querySelector('#reportMaterialPickerTitle'),body=modal.querySelector('#materialPickerBody'),search=modal.querySelector('#materialPickerSearch'),back=modal.querySelector('#materialPickerBack');
-  let category=null,chosen=null;
+  const title=modal.querySelector('#reportMaterialPickerTitle'),body=modal.querySelector('#materialPickerBody'),search=modal.querySelector('#materialPickerSearch'),back=modal.querySelector('#materialPickerBack'),step=modal.querySelector('.materialPickerStep');
+  let category=null,chosen=null,diameter='';
   const close=()=>modal.classList.remove('open');
-  const step=modal.querySelector('.materialPickerStep');
-  const renderCategories=()=>{category=null;chosen=null;step.textContent='Schritt 1 von 3 · Kategorie';title.textContent='Kategorie auswählen';search.value='';search.placeholder='Kategorie suchen…';search.style.display='';back.style.display='none';body.innerHTML='';materialCatalog.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.textContent=c.name;b.onclick=()=>{category=c;renderItems()};body.append(b)});};
-  const renderItems=()=>{step.textContent='Schritt 2 von 3 · Material';title.textContent=category.name;search.value='';search.placeholder='Material suchen…';search.style.display='';back.style.display='inline-flex';body.innerHTML='';category.items.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.textContent=item.name+(item.unit?' · '+item.unit:'');b.onclick=()=>{chosen=item;renderQuantity()};body.append(b)});if(!category.items.length)body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien angelegt.</p>';};
-  const renderQuantity=()=>{step.textContent='Schritt 3 von 3 · Menge';title.textContent='Menge eingeben';search.style.display='none';back.style.display='inline-flex';body.innerHTML=`<div class="materialSelectionSummary"><div><small>Kategorie</small><b>${esc(category.name)}</b></div><div><small>Material</small><b>${esc(chosen.name)}</b></div></div><label class="materialQuantityLabel">Menge${chosen.unit?` (${esc(chosen.unit)})`:''}<input id="materialPickerQuantity" type="number" min="0" step="0.01" inputmode="decimal" placeholder="${chosen.unit==='Stk'?'Anzahl Stück':'Menge'}"></label><p class="materialUnitHint">Einheit: <strong>${esc(chosen.unit||'Bitte in den Stammdaten festlegen')}</strong></p><button type="button" class="primary materialPickerAdd" id="materialPickerAdd">Material übernehmen</button>`;body.querySelector('#materialPickerAdd').onclick=()=>{const qty=body.querySelector('#materialPickerQuantity').value.trim();if(!qty||Number(qty)<=0){alert('Bitte eine gültige Menge eingeben.');return;}const label=`${chosen.name} – ${qty.replace('.',',')}${chosen.unit?' '+chosen.unit:''}`;addReportListEntry('reportMaterialsEntries',label);close();};body.querySelector('#materialPickerQuantity').focus();};
+  const isKG=()=>!!category&&/^(kg|kg\s*2000)$/i.test(category.name.trim());
+  const renderCategories=()=>{category=null;chosen=null;diameter='';step.textContent='Schritt 1 von 4 · System';title.textContent='Rohrsystem auswählen';search.value='';search.placeholder='System suchen…';search.style.display='';back.style.display='none';body.innerHTML='';materialCatalog.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.textContent=c.name;b.onclick=()=>{category=c;renderItems()};body.append(b)});};
+  const renderItems=()=>{chosen=null;diameter='';step.textContent='Schritt 2 von 4 · Material';title.textContent=category.name;search.value='';search.placeholder='Material suchen…';search.style.display='';back.style.display='inline-flex';body.innerHTML='';category.items.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.textContent=item.name+(item.unit?' · '+item.unit:'');b.onclick=()=>{chosen=item;if(isKG())renderDiameter();else renderQuantity()};body.append(b)});if(!category.items.length)body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien angelegt.</p>';};
+  const renderDiameter=()=>{step.textContent='Schritt 3 von 4 · Durchmesser';title.textContent='Nennweite auswählen';search.style.display='none';back.style.display='inline-flex';body.innerHTML='<p class="hint">Wähle den passenden Durchmesser.</p><div class="tagelohnDnChoices"></div><label class="tagelohnMaterialField">Andere DN eingeben<input id="reportCustomDn" type="text" inputmode="numeric" placeholder="z. B. 200"></label>';const choices=body.querySelector('.tagelohnDnChoices');['DN 110','DN 125','DN 160','DN 200','DN 250','DN 315','DN 400','DN 500'].forEach(dn=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit';b.textContent=dn;b.onclick=()=>{diameter=dn;renderQuantity()};choices.append(b)});body.querySelector('#reportCustomDn').addEventListener('change',e=>{const v=e.target.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;renderQuantity()}});};
+  const renderQuantity=()=>{const unit=chosen.unit||'Stk';step.textContent=`Schritt ${isKG()?4:3} von ${isKG()?4:3} · Menge`;title.textContent='Menge eingeben';search.style.display='none';back.style.display='inline-flex';body.innerHTML=`<div class="materialSelectionSummary"><div><small>System</small><b>${esc(category.name)}</b></div><div><small>Material</small><b>${esc(chosen.name)}</b></div>${diameter?`<div><small>Durchmesser</small><b>${esc(diameter)}</b></div>`:''}</div><label class="materialQuantityLabel">Menge (${esc(unit)})<input id="materialPickerQuantity" type="text" inputmode="decimal" autocomplete="off" placeholder="Menge eingeben"></label><p class="materialUnitHint">Einheit: <strong>${esc(unit)}</strong></p><button type="button" class="primary materialPickerAdd" id="materialPickerAdd">Material übernehmen</button>`;body.querySelector('#materialPickerAdd').onclick=()=>{const raw=body.querySelector('#materialPickerQuantity').value.trim().replace(',','.');if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}const amount=String(Number(raw)).replace('.',',');const label=`${chosen.name}${diameter?' · '+diameter:''} – ${amount} ${unit}`;addReportListEntry('reportMaterialsEntries',label);close();};body.querySelector('#materialPickerQuantity').focus();};
   search.oninput=()=>{const q=search.value.toLocaleLowerCase('de');[...body.querySelectorAll('button.serviceChoiceButton')].forEach(b=>b.hidden=!b.textContent.toLocaleLowerCase('de').includes(q));};
-  back.onclick=()=>{if(chosen){chosen=null;renderItems()}else renderCategories()};modal.querySelector('#materialPickerCancel').onclick=close;modal.querySelector('.servicePickerClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close()};
+  back.onclick=()=>{if(chosen&&isKG()&&diameter){diameter='';renderDiameter()}else if(chosen){chosen=null;renderItems()}else renderCategories()};modal.querySelector('#materialPickerCancel').onclick=close;modal.querySelector('.servicePickerClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close()};
   if(!materialCatalog.length||!materialCatalog.some(c=>c.items.length)){alert('Bitte lege zuerst unter Stammdaten Kategorien und Materialien an.');return;}
   modal.classList.add('open');renderCategories();
 }
@@ -592,6 +593,24 @@ if(!Array.isArray(reportServices)) reportServices=[];
 function persistReportServices(){localStorage.tagesberichtServices=JSON.stringify(reportServices)}
 let materialCatalog=JSON.parse(localStorage.tagesberichtMaterials||'null');
 if(!Array.isArray(materialCatalog))materialCatalog=[];
+// Grundsortiment KG und KG 2000 automatisch ergänzen. Vorhandene Stammdaten bleiben erhalten.
+{
+  const kgItems=[
+    ['KG-Rohr mit Muffe','m'],['Bogen 15°','Stk'],['Bogen 30°','Stk'],['Bogen 45°','Stk'],['Bogen 67°','Stk'],['Bogen 87°','Stk'],
+    ['Abzweig 45°','Stk'],['Abzweig 87°','Stk'],['Doppelabzweig 45°','Stk'],['Überschiebmuffe','Stk'],['Muffenstopfen','Stk'],['Kappe','Stk'],
+    ['Reinigungsrohr','Stk'],['Reinigungsrohr mit Deckel','Stk'],['Reduzierstück','Stk'],['Übergang KG auf Steinzeug – Spitzende','Stk'],
+    ['Übergang KG auf Steinzeug – Muffe','Stk'],['Schachtfutter','Stk'],['Lippendichtung / Ersatzdichtring','Stk'],['Gleitmittel','Stk']
+  ].map(([name,unit])=>({name,unit}));
+  const kg2000Items=[
+    ['KG 2000-Rohr mit Muffe','m'],['Bogen 15°','Stk'],['Bogen 30°','Stk'],['Bogen 45°','Stk'],['Bogen 67°','Stk'],['Bogen 87°','Stk'],
+    ['Abzweig 45°','Stk'],['Abzweig 87°','Stk'],['Doppelabzweig 45°','Stk'],['Überschiebmuffe','Stk'],['Muffenstopfen','Stk'],['Kappe','Stk'],
+    ['Reinigungsrohr','Stk'],['Reinigungsrohr mit Deckel','Stk'],['Reduzierstück','Stk'],['Übergang KG 2000 auf Steinzeug – Spitzende','Stk'],
+    ['Übergang KG 2000 auf Steinzeug – Muffe','Stk'],['Schachtfutter','Stk'],['Lippendichtung / Ersatzdichtring','Stk'],['Gleitmittel','Stk']
+  ].map(([name,unit])=>({name,unit}));
+  if(!materialCatalog.some(c=>/^kg$/i.test(String(c.name||'').trim())))materialCatalog.push({name:'KG',items:kgItems});
+  if(!materialCatalog.some(c=>/^kg\s*2000$/i.test(String(c.name||'').trim())))materialCatalog.push({name:'KG 2000',items:kg2000Items});
+  localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog);
+}
 function persistMaterialCatalog(){localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog)}
 function persistEmployees(){localStorage.tagelohnEmployees=JSON.stringify(employees)}
 function openServices(){renderServices();show('services')}
@@ -1077,39 +1096,30 @@ function parseHoursValue(value){
   return Number.isFinite(number)?number:0;
 }
 function calc(d){const s=d.querySelector('.start')?.value,e=d.querySelector('.end')?.value,p=+(d.querySelector('.pause')?.value||0),hours=d.querySelector('.hours');if(s&&e&&hours){const a=s.split(':').map(Number),b=e.split(':').map(Number),m=b[0]*60+b[1]-a[0]*60-a[1]-p;if(m>=0)hours.value=(m/60).toFixed(2).replace('.',',');}}
-function openTagelohnMaterialPopup(existingName='',existingQty='1',existingUnit='Stk'){
+function openTagelohnMaterialPopup(){
   let modal=$('tagelohnMaterialEntryPopup');
   if(!modal){
     modal=document.createElement('div');modal.id='tagelohnMaterialEntryPopup';modal.className='servicePickerOverlay';
     modal.innerHTML=`<div class="servicePickerDialog tagelohnMaterialDialog" role="dialog" aria-modal="true" aria-labelledby="tagelohnMaterialPopupTitle">
       <button type="button" class="servicePickerClose" aria-label="Schließen">×</button>
-      <div class="materialPickerStep">Material hinzufügen</div><h2 id="tagelohnMaterialPopupTitle">Neues Material</h2>
-      <label class="tagelohnMaterialField">Materialname<input id="tagelohnMaterialName" type="text" placeholder="z. B. Bogen 15 Grad" autocomplete="off" autocapitalize="sentences"></label>
-      <label class="tagelohnMaterialField">Menge<input id="tagelohnMaterialQuantity" type="text" inputmode="decimal" placeholder="z. B. 2" value="1" autocomplete="off"></label>
-      <div class="tagelohnMaterialUnitLabel">Einheit auswählen</div><div class="tagelohnMaterialUnits" role="group" aria-label="Materialeinheit">
-        ${['Stk','m','lfm','qm','cbm','Sack'].map(unit=>`<button type="button" class="tagelohnMaterialUnit" data-unit="${unit}">${unit}</button>`).join('')}
-      </div>
-      <div class="tagelohnMaterialPopupActions"><button type="button" id="tagelohnMaterialCancel" class="secondary">Abbrechen</button><button type="button" id="tagelohnMaterialSave" class="primary">Material übernehmen</button></div>
-    </div>`;
-    document.body.append(modal);
+      <div class="materialPickerStep" id="tagelohnMaterialStep">Schritt 1 von 4 · Kategorie</div>
+      <h2 id="tagelohnMaterialPopupTitle">Material auswählen</h2>
+      <input id="tagelohnMaterialSearch" class="materialPickerSearch" placeholder="Kategorie suchen…" autocomplete="off">
+      <div id="tagelohnMaterialBody" class="servicePickerButtons"></div>
+      <div class="materialPickerActions"><button type="button" id="tagelohnMaterialBack" class="secondary" style="display:none">Zurück</button><button type="button" id="tagelohnMaterialCancel" class="secondary">Abbrechen</button></div>
+    </div>`;document.body.append(modal);
   }
-  const name=modal.querySelector('#tagelohnMaterialName'),qty=modal.querySelector('#tagelohnMaterialQuantity');
-  let selectedUnit=existingUnit||'Stk';
-  const setUnit=unit=>{selectedUnit=unit;modal.querySelectorAll('.tagelohnMaterialUnit').forEach(b=>b.classList.toggle('selected',b.dataset.unit===unit));};
+  const title=modal.querySelector('#tagelohnMaterialPopupTitle'),step=modal.querySelector('#tagelohnMaterialStep'),body=modal.querySelector('#tagelohnMaterialBody'),search=modal.querySelector('#tagelohnMaterialSearch'),back=modal.querySelector('#tagelohnMaterialBack');
+  let category=null,chosen=null,diameter='';
   const close=()=>modal.classList.remove('open');
-  name.value=existingName;qty.value=existingQty||'1';setUnit(selectedUnit);
-  modal.querySelectorAll('.tagelohnMaterialUnit').forEach(b=>b.onclick=()=>setUnit(b.dataset.unit));
-  modal.querySelector('.servicePickerClose').onclick=close;
-  modal.querySelector('#tagelohnMaterialCancel').onclick=close;
-  modal.onclick=e=>{if(e.target===modal)close();};
-  modal.querySelector('#tagelohnMaterialSave').onclick=()=>{
-    const material=name.value.trim(),amount=qty.value.trim().replace(',','.');
-    if(!material){alert('Bitte einen Materialnamen eingeben.');name.focus();return;}
-    if(!amount||!Number.isFinite(Number(amount))||Number(amount)<=0){alert('Bitte eine gültige Menge eingeben.');qty.focus();return;}
-    const formatted=String(Number(amount)).replace('.',',');
-    item('materials',`${material} – ${formatted} ${selectedUnit}`);close();
-  };
-  modal.classList.add('open');setTimeout(()=>name.focus(),50);
+  const makeChoice=(label,action,detail='')=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.innerHTML=`<span>${esc(label)}</span>${detail?`<small>${esc(detail)}</small>`:''}`;b.onclick=action;body.append(b);};
+  const filterChoices=()=>{const q=search.value.trim().toLocaleLowerCase('de');body.querySelectorAll('.serviceChoiceButton').forEach(b=>b.hidden=!b.textContent.toLocaleLowerCase('de').includes(q));};
+  const showCategories=()=>{category=null;chosen=null;diameter='';step.textContent='Schritt 1 von 4 · Kategorie';title.textContent='Materialkategorie auswählen';search.value='';search.placeholder='Kategorie suchen…';search.style.display='';back.style.display='none';body.innerHTML='';if(!materialCatalog.length){body.innerHTML='<p class="hint">Bitte lege zuerst unter Stammdaten eine Materialkategorie an.</p>';return;}materialCatalog.forEach(c=>makeChoice(c.name,()=>{category=c;showMaterials();},`${c.items.length} Materialien`));};
+  const showMaterials=()=>{chosen=null;diameter='';step.textContent='Schritt 2 von 4 · Material';title.textContent=category.name;search.value='';search.placeholder='Material suchen…';search.style.display='';back.style.display='inline-flex';body.innerHTML='';if(!category.items.length){body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien angelegt. Bitte ergänze sie unter Stammdaten → Material.</p>';return;}category.items.forEach(m=>makeChoice(m.name,()=>{chosen=m;if(/kg|kanal/i.test(category.name))showDiameter();else showQuantity();},m.unit||'Einheit in Stammdaten hinterlegt'));};
+  const showDiameter=()=>{step.textContent='Schritt 3 von 4 · Durchmesser';title.textContent='Nennweite auswählen';search.style.display='none';back.style.display='inline-flex';body.innerHTML='<p class="hint">Bitte den passenden Rohrdurchmesser auswählen.</p><div class="tagelohnDnChoices"></div><label class="tagelohnMaterialField">Andere DN eingeben<input id="tagelohnCustomDn" type="text" inputmode="numeric" placeholder="z. B. 200"></label>';const choices=body.querySelector('.tagelohnDnChoices');['DN 110','DN 125','DN 160','DN 200','DN 250','DN 315','DN 400','DN 500'].forEach(dn=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit';b.textContent=dn;b.onclick=()=>{diameter=dn;showQuantity();};choices.append(b);});body.querySelector('#tagelohnCustomDn').addEventListener('change',e=>{const v=e.target.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;showQuantity();}});};
+  const showQuantity=()=>{const isKG=/kg|kanal/i.test(category.name),unit=chosen.unit||'Stk';step.textContent=`Schritt ${isKG?4:3} von ${isKG?4:3} · Menge`;title.textContent='Menge eingeben';search.style.display='none';back.style.display='inline-flex';body.innerHTML=`<div class="materialSelectionSummary"><div><small>Kategorie</small><b>${esc(category.name)}</b></div><div><small>Material</small><b>${esc(chosen.name)}</b></div>${diameter?`<div><small>Durchmesser</small><b>${esc(diameter)}</b></div>`:''}</div><label class="materialQuantityLabel">Menge (${esc(unit)})<input id="tagelohnMaterialQty" type="text" inputmode="decimal" autocomplete="off" placeholder="Menge eingeben"></label><button type="button" class="primary materialPickerAdd" id="tagelohnMaterialAdd">Material übernehmen</button>`;body.querySelector('#tagelohnMaterialAdd').onclick=()=>{const raw=body.querySelector('#tagelohnMaterialQty').value.trim().replace(',','.');if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}const amount=String(Number(raw)).replace('.',',');item('materials',`${chosen.name}${diameter?' · '+diameter:''} – ${amount} ${unit}`);close();};body.querySelector('#tagelohnMaterialQty').focus();};
+  search.oninput=filterChoices;back.onclick=()=>{if(diameter){diameter='';showDiameter();}else if(chosen){chosen=null;showMaterials();}else showCategories();};modal.querySelector('#tagelohnMaterialCancel').onclick=close;modal.querySelector('.servicePickerClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close();};
+  if(!materialCatalog.length||!materialCatalog.some(c=>c.items.length)){alert('Bitte lege zuerst unter Stammdaten → Material Kategorien und Materialien an.');return;}modal.classList.add('open');showCategories();
 }
 
 function item(id,v=''){

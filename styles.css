@@ -3750,3 +3750,10 @@ body:has(#tagelohnPdfPreview.active) nav{
 .tagelohnMaterialPopupActions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid #e8edf2}
 .tagelohnMaterialPopupActions button{min-height:52px;padding:0 20px;border-radius:13px;font-weight:800}
 @media(max-width:520px){.tagelohnMaterialDialog{padding:22px 16px}.tagelohnMaterialUnits{gap:8px}.tagelohnMaterialUnit{min-height:56px}.tagelohnMaterialPopupActions button{flex:1;padding:0 10px}}
+
+/* Materialauswahl im Tagelohn: große, touchfreundliche Auswahlfelder */
+#tagelohnMaterialEntryPopup .tagelohnDnChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#tagelohnMaterialEntryPopup .tagelohnDnChoices .tagelohnMaterialUnit{min-height:58px;border:1.5px solid #d8e1eb;border-radius:14px;background:#f7f9fc;color:#273548;font:inherit;font-size:19px;font-weight:800;cursor:pointer}
+#tagelohnMaterialEntryPopup .tagelohnDnChoices .tagelohnMaterialUnit:active{border-color:#f59e0b;background:#fff7e6}
+#tagelohnMaterialEntryPopup .serviceChoiceButton{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#tagelohnMaterialEntryPopup .serviceChoiceButton small{font-size:13px;color:#718096;font-weight:600}
