@@ -3983,3 +3983,45 @@ body:has(#tagelohnPdfPreview.active) nav{
  #tagelohnMaterialEntryPopup .tagelohnMaterialBatchFooter{align-items:stretch !important;flex-direction:column !important;}
  #tagelohnMaterialEntryPopup .tagelohnMaterialBatchFooter button{width:100% !important;}
 }
+
+/* v58: Ziffernfelder liegen sichtbar über Dialogen und bleiben iPad-kompakt. */
+#hoursKeypad{
+  position:fixed !important;
+  left:50% !important;
+  right:auto !important;
+  bottom:calc(14px + env(safe-area-inset-bottom)) !important;
+  transform:translateX(-50%) !important;
+  width:min(360px,calc(100vw - 28px)) !important;
+  max-height:min(44dvh,390px) !important;
+  overflow:auto !important;
+  z-index:2147483647 !important;
+  padding:10px !important;
+  border-radius:17px !important;
+  box-shadow:0 12px 36px rgba(0,0,0,.32) !important;
+}
+#hoursKeypad .hoursKeypadHead{font-size:14px !important;padding-bottom:8px !important;}
+#hoursKeypad .hoursKeypadHead button{min-width:48px !important;width:48px !important;height:42px !important;font-size:25px !important;padding:0 !important;}
+#hoursKeypad .hoursKeypadGrid{gap:6px !important;}
+#hoursKeypad .hoursKeypadGrid button{min-height:42px !important;height:42px !important;font-size:20px !important;border-radius:10px !important;}
+#tagelohnGlobalNumpad{
+  position:fixed !important;
+  left:50% !important;
+  right:auto !important;
+  bottom:calc(14px + env(safe-area-inset-bottom)) !important;
+  transform:translateX(-50%) !important;
+  width:min(360px,calc(100vw - 28px)) !important;
+  max-height:44dvh !important;
+  overflow:auto !important;
+  margin:0 !important;
+  box-sizing:border-box !important;
+  padding:12px !important;
+  border:1px solid #d5e0e8 !important;
+  border-radius:17px !important;
+  background:#f8fafc !important;
+  box-shadow:0 12px 36px rgba(0,0,0,.32) !important;
+  z-index:2147483647 !important;
+}
+#tagelohnGlobalNumpad .tagelohnNumpadHead{font-size:14px !important;margin-bottom:8px !important;}
+#tagelohnGlobalNumpad .tagelohnNumpadConfirm{width:48px !important;height:42px !important;font-size:25px !important;}
+#tagelohnGlobalNumpad .tagelohnNumpadKeys{gap:6px !important;}
+#tagelohnGlobalNumpad .tagelohnNumpadKeys button{min-height:42px !important;height:42px !important;font-size:20px !important;border-radius:10px !important;}
