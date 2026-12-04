@@ -4375,3 +4375,35 @@ button, select, input, textarea, .tagelohnActivityChoice, .serviceChoiceButton{
   .pdfPreviewHeaderActions{width:100%;justify-content:flex-start}
   .pdfPreviewHeaderActions button{max-width:none!important}
 }
+
+
+/* v81: iPad/Safari – PDF-Vorschau muss trotz der Startseiten-Sperre scrollbar bleiben. */
+html:has(body.home-screen):has(#tagelohnPdfPreview.active),
+html:has(#tagelohnPdfPreview.active),
+body:has(#tagelohnPdfPreview.active){
+  height:auto!important;
+  min-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+body.home-screen:has(#tagelohnPdfPreview.active) main,
+body:has(#tagelohnPdfPreview.active) main{
+  height:auto!important;
+  min-height:100dvh!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+body.home-screen:has(#tagelohnPdfPreview.active) #tagelohnPdfPreview.active,
+body:has(#tagelohnPdfPreview.active) #tagelohnPdfPreview.active{
+  height:auto!important;
+  min-height:100dvh!important;
+  max-height:none!important;
+  overflow:visible!important;
+  touch-action:pan-y!important;
+  padding-bottom:calc(120px + env(safe-area-inset-bottom))!important;
+}
+body:has(#tagelohnPdfPreview.active) .tagelohnPdfFrameWrap{
+  overflow:visible!important;
+  touch-action:pan-y!important;
+}
