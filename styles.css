@@ -4025,3 +4025,53 @@ body:has(#tagelohnPdfPreview.active) nav{
 #tagelohnGlobalNumpad .tagelohnNumpadConfirm{width:48px !important;height:42px !important;font-size:25px !important;}
 #tagelohnGlobalNumpad .tagelohnNumpadKeys{gap:6px !important;}
 #tagelohnGlobalNumpad .tagelohnNumpadKeys button{min-height:42px !important;height:42px !important;font-size:20px !important;border-radius:10px !important;}
+
+/* v59: einheitlicher, in den jeweiligen Dialog integrierter Ziffernblock */
+#hoursKeypad.tagelohnInlineKeypad,
+#tagelohnGlobalNumpad.tagelohnInlineKeypad{
+  display:none;
+  position:static !important;
+  inset:auto !important;
+  transform:none !important;
+  width:100% !important;
+  max-width:100% !important;
+  max-height:none !important;
+  overflow:visible !important;
+  box-sizing:border-box !important;
+  margin:14px 0 4px !important;
+  padding:12px !important;
+  border:1px solid #d6e0e9 !important;
+  border-radius:17px !important;
+  background:#f7f9fc !important;
+  box-shadow:0 3px 12px rgba(20,35,55,.09) !important;
+  z-index:auto !important;
+}
+#hoursKeypad.tagelohnInlineKeypad.open,
+#tagelohnGlobalNumpad.tagelohnInlineKeypad{display:block !important;}
+#hoursKeypad.tagelohnInlineKeypad .hoursKeypadHead,
+#tagelohnGlobalNumpad.tagelohnInlineKeypad .tagelohnNumpadHead{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 0 9px !important;padding:0 2px 8px !important;
+  color:#253449;font-size:15px !important;
+}
+#hoursKeypad.tagelohnInlineKeypad .hoursKeypadHead button,
+#tagelohnGlobalNumpad.tagelohnInlineKeypad .tagelohnNumpadConfirm{
+  width:48px !important;min-width:48px !important;height:42px !important;
+  border:0 !important;border-radius:12px !important;background:#16834b !important;
+  color:#fff !important;font-size:26px !important;font-weight:900 !important;
+  padding:0 !important;
+}
+#hoursKeypad.tagelohnInlineKeypad .hoursKeypadGrid,
+#tagelohnGlobalNumpad.tagelohnInlineKeypad .tagelohnNumpadKeys{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:7px !important;
+}
+#hoursKeypad.tagelohnInlineKeypad .hoursKeypadGrid button,
+#tagelohnGlobalNumpad.tagelohnInlineKeypad .tagelohnNumpadKeys button{
+  min-width:0 !important;min-height:44px !important;height:44px !important;
+  border:1px solid #d5dfe9 !important;border-radius:11px !important;
+  background:#fff !important;color:#243247 !important;font-size:21px !important;font-weight:750 !important;
+}
+#hoursKeypad.tagelohnInlineKeypad .hoursKeypadGrid button:active,
+#tagelohnGlobalNumpad.tagelohnInlineKeypad .tagelohnNumpadKeys button:active{background:#e8f5ed !important;border-color:#16834b !important;}
+#tagelohnEmployeeWizard .tagelohnEmployeeWizardDialog,
+#tagelohnMaterialEntryPopup .tagelohnMaterialDialog{overflow-y:auto;}
