@@ -707,6 +707,8 @@ function show(id, options={}){
   if(nav) nav.style.display=(id==='home')?'none':'flex';
 
   document.body.classList.toggle('home-screen',id==='home');
+  // PDF-Vorschau nutzt bewusst den nativen Dokument-Scroll von iOS Safari.
+  document.body.classList.toggle('pdf-preview-mode',id==='tagelohnPdfPreview');
   const tagelohnIds=['tagelohnHome','archive','customers','services','employeeManager','reportServices','editor','summaryScreen','signatureScreen'];
   document.body.classList.toggle('tagelohn-clean',tagelohnIds.includes(id));
   scrollTo(0,0);

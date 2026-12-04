@@ -4449,3 +4449,33 @@ main:has(#tagelohnPdfPreview.active){
 #tagelohnPdfPreview.active .tagelohnPdfPreviewFooter{
   position:fixed!important;z-index:2147483500!important;
 }
+
+
+/* v83: iOS Safari – PDF-Vorschau über den nativen Dokument-Scroll bewegen.
+   Keine fixierte/verschachtelte Scrollfläche, da diese auf manchen iPads Touch-Gesten blockiert. */
+html:has(body.pdf-preview-mode),
+body.pdf-preview-mode{
+  height:auto!important; min-height:100%!important; max-height:none!important;
+  overflow-x:hidden!important; overflow-y:auto!important; position:static!important;
+  -webkit-overflow-scrolling:touch!important; overscroll-behavior-y:auto!important;
+}
+body.pdf-preview-mode main,
+body.pdf-preview-mode main:has(#tagelohnPdfPreview.active){
+  position:static!important; display:block!important; width:100%!important;
+  height:auto!important; min-height:0!important; max-height:none!important;
+  overflow:visible!important; transform:none!important;
+}
+body.pdf-preview-mode #tagelohnPdfPreview.active{
+  position:relative!important; inset:auto!important; display:block!important;
+  width:100%!important; height:auto!important; min-height:100vh!important;
+  max-height:none!important; margin:0 auto!important; overflow:visible!important;
+  padding:0 0 calc(120px + env(safe-area-inset-bottom))!important; touch-action:auto!important;
+}
+body.pdf-preview-mode #tagelohnPdfPages,
+body.pdf-preview-mode .tagelohnPdfFrameWrap,
+body.pdf-preview-mode .pdfPreviewPage{
+  position:relative!important; height:auto!important; max-height:none!important;
+  overflow:visible!important; touch-action:auto!important;
+}
+body.pdf-preview-mode .pdfPreviewCanvas{pointer-events:none!important;}
+body.pdf-preview-mode .tagelohnPdfPreviewFooter{position:fixed!important;z-index:2147483500!important;bottom:0!important;}
