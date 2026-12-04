@@ -2195,6 +2195,7 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
         <div class="universalSelectEyebrow">Auswahl</div>
         <h2 id="universalSelectTitle">Bitte auswählen</h2>
         <input class="universalSelectSearch" type="search" placeholder="Suchen…" aria-label="Auswahl durchsuchen">
+        <div class="universalSelectTimeEntry" hidden><label for="universalSelectTimeInput">Uhrzeit frei eingeben</label><div class="universalSelectTimeRow"><input id="universalSelectTimeInput" type="text" inputmode="numeric" pattern="[0-9:]*" autocomplete="off" placeholder="z. B. 7 oder 715"><button type="button" class="universalSelectTimeApply">Übernehmen</button></div><small>7 = 07:00 · 715 = 07:15</small></div>
         <div class="universalSelectOptions" role="listbox"></div>
         <div class="universalSelectFooter"><button type="button" class="universalSelectCancel">Abbrechen</button></div>
       </section>`;
@@ -2237,9 +2238,37 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
     const list = modal.querySelector('.universalSelectOptions');
     const search = modal.querySelector('.universalSelectSearch');
     list.innerHTML = '';
-    const options = Array.from(select.options).filter(o => !o.disabled);
-    search.hidden = options.length < 9;
+    const options = Array.from(select.options).filter(o => !o.disabled && String(o.value).trim() !== '');
+    const isTime = select.classList.contains('timeSelect') || /^wizardEmployee(Start|End)$/.test(select.id);
+    const timeEntry = modal.querySelector('.universalSelectTimeEntry');
+    const timeInput = modal.querySelector('#universalSelectTimeInput');
+    const timeApply = modal.querySelector('.universalSelectTimeApply');
+    timeEntry.hidden = !isTime;
+    search.hidden = isTime || options.length < 9;
     search.value = '';
+    timeInput.value = '';
+    const applyTime = () => {
+      const raw = timeInput.value.trim();
+      const digits = raw.replace(/\D/g,'');
+      let h, m;
+      if(raw.includes(':')) { const parts=raw.split(':'); h=Number(parts[0]); m=Number(parts[1]||0); }
+      else if(digits.length===1 || digits.length===2) { h=Number(digits); m=0; }
+      else if(digits.length===3) { h=Number(digits.slice(0,1)); m=Number(digits.slice(1)); }
+      else if(digits.length===4) { h=Number(digits.slice(0,2)); m=Number(digits.slice(2)); }
+      else { alert('Bitte eine Uhrzeit eingeben, z. B. 7 oder 715.'); timeInput.focus(); return; }
+      if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||h>23||m<0||m>59){alert('Bitte eine gültige Uhrzeit zwischen 00:00 und 23:59 eingeben.');timeInput.focus();return;}
+      const value=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+      const current=activeSelect;
+      if(!current)return;
+      let option=Array.from(current.options).find(o=>o.value===value);
+      if(!option){option=document.createElement('option');option.value=value;option.textContent=value;current.append(option);}
+      current.value=value;
+      current.dispatchEvent(new Event('input',{bubbles:true}));
+      current.dispatchEvent(new Event('change',{bubbles:true}));
+      modal.classList.remove('open');activeSelect=null;
+    };
+    timeApply.onclick=applyTime;
+    timeInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyTime();}};
     options.forEach(option => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -2266,7 +2295,7 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
       list.append(empty);
     }
     modal.classList.add('open');
-    if(!search.hidden) setTimeout(()=>search.focus(),50);
+    if(isTime) setTimeout(()=>timeInput.focus(),80); else if(!search.hidden) setTimeout(()=>search.focus(),50);
   }
 
   // Capture before the browser opens its platform-specific native select menu.
