@@ -1768,6 +1768,49 @@ function pdfFilename(data){
   return `${customer} - TL ${date} - ${project}.pdf`;
 }
 
+
+async function renderTagelohnPdfPages(blob){
+  const host=$('tagelohnPdfPages');
+  if(!host)return;
+  host.innerHTML='<div class="pdfPreviewLoading">PDF-Seiten werden geladen …</div>';
+  if(!window.pdfjsLib){
+    host.innerHTML='<p class="pdfPreviewError">Die Seitenvorschau konnte nicht geladen werden. Bitte „PDF vollständig öffnen“ verwenden.</p>';
+    return;
+  }
+  try{
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const bytes=await blob.arrayBuffer();
+    const pdfDoc=await pdfjsLib.getDocument({data:new Uint8Array(bytes)}).promise;
+    host.innerHTML='';
+    for(let pageNumber=1;pageNumber<=pdfDoc.numPages;pageNumber++){
+      const page=await pdfDoc.getPage(pageNumber);
+      const baseViewport=page.getViewport({scale:1});
+      const availableWidth=Math.max(280,(host.clientWidth||window.innerWidth)-56);
+      const scale=availableWidth/baseViewport.width;
+      const viewport=page.getViewport({scale});
+      const section=document.createElement('section');
+      section.className='pdfPreviewPage';
+      const label=document.createElement('div');
+      label.className='pdfPreviewPageLabel';
+      label.textContent=`Seite ${pageNumber} von ${pdfDoc.numPages}`;
+      const canvas=document.createElement('canvas');
+      canvas.className='pdfPreviewCanvas';
+      const context=canvas.getContext('2d',{alpha:false});
+      const outputScale=Math.min(window.devicePixelRatio||1,2);
+      canvas.width=Math.floor(viewport.width*outputScale);
+      canvas.height=Math.floor(viewport.height*outputScale);
+      canvas.style.width=`${Math.floor(viewport.width)}px`;
+      canvas.style.height=`${Math.floor(viewport.height)}px`;
+      await page.render({canvasContext:context,viewport,transform:outputScale!==1?[outputScale,0,0,outputScale,0,0]:null,background:'rgb(255,255,255)'}).promise;
+      section.append(label,canvas);
+      host.append(section);
+    }
+  }catch(error){
+    console.error('PDF-Vorschau konnte nicht gerendert werden:',error);
+    host.innerHTML='<p class="pdfPreviewError">Die Seitenvorschau konnte nicht vollständig geladen werden. Bitte „PDF vollständig öffnen“ verwenden.</p>';
+  }
+}
+
 let tagelohnPreviewBlob=null, tagelohnPreviewUrl=null, tagelohnPreviewFilename='', tagelohnPreviewPageCount=1;
 const openTagelohnPdfFull=$('openTagelohnPdfFull');
 if(openTagelohnPdfFull)openTagelohnPdfFull.onclick=()=>{
@@ -1930,8 +1973,9 @@ async function createPdf(options={}){
         if(openFullButton)openFullButton.hidden=false;
         if(tagelohnPreviewUrl)URL.revokeObjectURL(tagelohnPreviewUrl);
         tagelohnPreviewUrl=URL.createObjectURL(blob);
-        const frame=$('tagelohnPdfFrame');
-        if(frame)frame.src=tagelohnPreviewUrl;
+        // Alle PDF-Seiten direkt in der Vorschau untereinander rendern.
+        // So ist auch die zusätzliche Materialliste ohne separaten PDF-Tab sichtbar.
+        await renderTagelohnPdfPages(blob);
         const name=$('tagelohnPdfFilename');
         if(name)name.textContent=filename;
         // Eine reine Vorschau gilt noch nicht als erstellte/gesicherte PDF.
