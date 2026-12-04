@@ -1851,10 +1851,16 @@ async function createPdf(options={}){
       });
     }else{
       // Nur den Inhalt der Materialspalte abdecken, die Tabellenüberschrift bleibt erhalten.
-      page.drawRectangle({x:342,y:H-565-10*14-10,width:218,height:155,color:rgb(1,1,1)});
+      // Nur den Innenbereich der Materialspalte abdecken. Die ursprüngliche
+      // Tabellenbegrenzung wird anschließend neu gezeichnet, damit keine Linien
+      // durch das weiße Abdeckfeld verschwinden.
+      page.drawRectangle({x:346,y:H-565-10*14-8,width:210,height:151,color:rgb(1,1,1)});
       const note='Siehe zusätzliche Materialliste';
-      const noteSize=fitText(bold,note,205,9.2,7.5);
-      page.drawText(note,{x:350,y:contentTop-3,size:noteSize,font:bold});
+      const noteSize=fitText(bold,note,190,9.2,7.5);
+      page.drawText(note,{x:365,y:contentTop-3,size:noteSize,font:bold});
+      // Die weiße Fläche schneidet die untere Tabellenlinie an.
+      // Diese Linie deshalb nach dem Abdecken vollständig neu zeichnen.
+      page.drawLine({start:{x:31,y:H-709},end:{x:W-40,y:H-709},thickness:0.8,color:rgb(0.35,0.35,0.35)});
 
       const logoBytes=await fetch('dahlmann-erdbau-logo.jpg',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Firmenlogo für Materialliste nicht gefunden');return r.arrayBuffer()});
       const logo=await pdf.embedJpg(logoBytes);
@@ -1908,7 +1914,15 @@ async function createPdf(options={}){
         tagelohnPreviewFilename=filename;
         tagelohnPreviewPageCount=pdf.getPageCount();
         const pageCountLabel=$('tagelohnPdfPageCount');
-        if(pageCountLabel)pageCountLabel.textContent=`${tagelohnPreviewPageCount} ${tagelohnPreviewPageCount===1?'Seite':'Seiten'} insgesamt`;
+        if(pageCountLabel){
+          pageCountLabel.textContent=`PDF enthält ${tagelohnPreviewPageCount} ${tagelohnPreviewPageCount===1?'Seite':'Seiten'}`;
+          pageCountLabel.style.display='inline-flex';
+          pageCountLabel.style.padding='7px 11px';
+          pageCountLabel.style.borderRadius='999px';
+          pageCountLabel.style.background='#e7f5ec';
+          pageCountLabel.style.color='#17643a';
+          pageCountLabel.style.fontWeight='700';
+        }
         const openFullButton=$('openTagelohnPdfFull');
         if(openFullButton)openFullButton.hidden=false;
         if(tagelohnPreviewUrl)URL.revokeObjectURL(tagelohnPreviewUrl);
