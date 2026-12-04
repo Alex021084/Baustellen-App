@@ -101,7 +101,7 @@ function ensureHoursKeypad(){
   panel.className='hoursKeypad';
   panel.setAttribute('aria-label','Stunden eingeben');
   panel.innerHTML=`
-    <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><button type="button" data-hours-key="done">Fertig ✓</button></div>
+    <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><button type="button" data-hours-key="done" aria-label="Stundeneingabe bestätigen">➜</button></div>
     <div class="hoursKeypadGrid">
       ${['1','2','3','4','5','6','7','8','9',',','0','back'].map(k=>`<button type="button" data-hours-key="${k}">${k==='back'?'⌫':k}</button>`).join('')}
     </div>`;
@@ -126,13 +126,13 @@ function ensureHoursKeypad(){
   });
 }
 document.addEventListener('focusin',e=>{
-  if(!e.target.matches('.hours'))return;
+  if(!e.target.matches('.hours, #wizardEmployeeHours'))return;
   ensureHoursKeypad();
   activeHoursInput=e.target;
   document.getElementById('hoursKeypad').classList.add('open');
 });
 document.addEventListener('focusout',e=>{
-  if(!e.target.matches('.hours'))return;
+  if(!e.target.matches('.hours, #wizardEmployeeHours'))return;
   // A pointer interaction on the keypad is prevented from stealing focus.
   setTimeout(()=>{if(!activeHoursInput)document.getElementById('hoursKeypad')?.classList.remove('open');},0);
 });
@@ -1029,7 +1029,7 @@ function renderEmployeeEntry(e={}){
   const d=document.createElement('div'); d.className='employee employeeCompact';
   d.innerHTML=`<div class="employeeCompactHead">
     <div class="employeeCompactIdentity"><select class="name" autocomplete="off" aria-label="Mitarbeiter auswählen">${employeeOptions(e.name||'')}</select><span class="employeeCompactService">${esc(selectedService||'Tätigkeit auswählen')}</span></div>
-    <label class="employeeHoursLabel">Std.<input class="hours" type="text" inputmode="decimal" autocomplete="off" aria-label="Stunden" placeholder="7,5" value="${String(e.hours??'').replace('.',',')}"></label>
+    <label class="employeeHoursLabel">Std.<input class="hours" type="text" inputmode="none" autocomplete="off" readonly aria-label="Stunden" placeholder="7,5" value="${String(e.hours??'').replace('.',',')}"></label>
     <button type="button" class="del" aria-label="Mitarbeiter entfernen">×</button>
   </div>
   <input class="service" type="hidden" value="${esc(selectedService)}">
@@ -1078,7 +1078,7 @@ function addEmp(){
   const showTimeEntry=()=>{
     stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
     body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(service)}</p>
-      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="decimal" autocomplete="off" placeholder="Wird aus Uhrzeiten berechnet"></label>
+      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="none" autocomplete="off" readonly placeholder="Wird aus Uhrzeiten berechnet"></label>
       <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="wizardEmployeeStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="wizardEmployeeEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="wizardEmployeePause">${pauseOptions(0)}</select></label></div>
       <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
     ['wizardEmployeeStart','wizardEmployeeEnd','wizardEmployeePause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateWizardHours));
@@ -1111,7 +1111,7 @@ function openTagelohnMaterialPopup(){
       <div class="materialPickerStep" id="tagelohnMaterialStep">Schritt 1 · Art</div>
       <h2 id="tagelohnMaterialPopupTitle">Eintrag hinzufügen</h2>
       <input id="tagelohnMaterialSearch" class="materialPickerSearch" placeholder="Suchen…" autocomplete="off" style="display:none">
-      <div id="tagelohnMaterialBody" class="servicePickerButtons"></div>
+      <div id="tagelohnMaterialBody"></div>
       <div class="materialPickerActions"><button type="button" id="tagelohnMaterialBack" class="secondary" style="display:none">Zurück</button><button type="button" id="tagelohnMaterialCancel" class="secondary">Abbrechen</button></div>
     </div>`;document.body.append(modal);
   }
