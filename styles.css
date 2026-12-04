@@ -3594,3 +3594,50 @@ body:has(#tagelohnPdfPreview.active) nav{
 .tagelohnTimeFields label{margin:6px 0!important}
 .tagelohnTimeFields select{width:100%;min-height:46px}
 @media(max-width:520px){.employeeCompactHead{grid-template-columns:minmax(0,1fr) 78px 30px;gap:6px}.employeeCompactIdentity .name{font-size:14px!important}.employeeHoursLabel .hours{font-size:15px!important}.employeeCompactTimes select{font-size:12px!important;padding:6px!important}.tagelohnTimeFields{grid-template-columns:1fr 1fr}}
+
+
+/* Einheitliche, native Dropdowns ersetzende Auswahl-Popups (auch iPad/Safari) */
+.universalSelectOverlay{
+  display:none;position:fixed;inset:0;z-index:2147483647;
+  align-items:center;justify-content:center;padding:18px;
+  background:rgba(15,23,42,.58);box-sizing:border-box;
+}
+.universalSelectOverlay.open{display:flex}
+.universalSelectDialog{
+  position:relative;width:min(100%,560px);max-height:min(86dvh,780px);
+  display:flex;flex-direction:column;overflow:hidden;background:#fff;
+  border-radius:22px;padding:24px;box-shadow:0 22px 70px rgba(0,0,0,.3);
+  box-sizing:border-box;color:#1f2937;
+}
+.universalSelectEyebrow{font-size:13px;font-weight:750;color:#718096;margin:0 54px 7px 0}
+.universalSelectDialog h2{font-size:23px;line-height:1.2;margin:0 54px 18px 0}
+.universalSelectClose{
+  position:absolute;right:18px;top:17px;width:42px;height:42px;border:0;
+  border-radius:50%;background:#f1f4f7;color:#344054;font-size:27px;line-height:1;
+}
+.universalSelectSearch{
+  width:100%;min-height:48px;border:1px solid #cbd5e1;border-radius:12px;
+  padding:10px 14px;font:inherit;background:#f8fafc;box-sizing:border-box;margin-bottom:12px;
+}
+.universalSelectSearch[hidden]{display:none}
+.universalSelectOptions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  overflow:auto;overscroll-behavior:contain;padding:2px 3px 4px;min-height:0;
+}
+.universalSelectOption{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:58px;text-align:left;padding:13px 15px;border:1px solid #d5dee8;
+  border-radius:14px;background:#f8fafc;color:#1f2937;font:inherit;font-weight:650;
+}
+.universalSelectOption.selected{border-color:#f5a000;background:#fff7e6;box-shadow:inset 0 0 0 1px #f5a000}
+.universalSelectCheck{opacity:0;color:#d88900;font-weight:900}
+.universalSelectOption.selected .universalSelectCheck{opacity:1}
+.universalSelectOption[hidden]{display:none}
+.universalSelectEmpty{grid-column:1/-1;color:#687385;text-align:center;padding:22px}
+.universalSelectFooter{display:flex;justify-content:flex-end;padding-top:14px;margin-top:8px;border-top:1px solid #edf0f3}
+.universalSelectCancel{min-height:46px;padding:0 22px;border:0;border-radius:12px;background:#edf2f7;color:#334155;font:inherit;font-weight:650}
+@media(max-width:600px){
+  .universalSelectDialog{padding:21px 16px 16px;border-radius:19px}
+  .universalSelectOptions{grid-template-columns:1fr}
+  .universalSelectOption{min-height:54px}
+}

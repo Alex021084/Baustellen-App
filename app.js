@@ -2173,3 +2173,112 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
 
 
 
+
+
+/* Einheitliche Auswahl-Popups für alle Dropdown-Felder der App */
+(function installUniversalSelectPopups(){
+  if(window.__universalSelectPopupsInstalled) return;
+  window.__universalSelectPopupsInstalled = true;
+  let activeSelect = null;
+  let overlay = null;
+
+  function ensurePicker(){
+    if(overlay) return overlay;
+    overlay = document.createElement('div');
+    overlay.className = 'universalSelectOverlay';
+    overlay.innerHTML = `
+      <section class="universalSelectDialog" role="dialog" aria-modal="true" aria-labelledby="universalSelectTitle">
+        <button type="button" class="universalSelectClose" aria-label="Schließen">×</button>
+        <div class="universalSelectEyebrow">Auswahl</div>
+        <h2 id="universalSelectTitle">Bitte auswählen</h2>
+        <input class="universalSelectSearch" type="search" placeholder="Suchen…" aria-label="Auswahl durchsuchen">
+        <div class="universalSelectOptions" role="listbox"></div>
+        <div class="universalSelectFooter"><button type="button" class="universalSelectCancel">Abbrechen</button></div>
+      </section>`;
+    document.body.append(overlay);
+    const close = () => { overlay.classList.remove('open'); activeSelect = null; };
+    overlay.querySelector('.universalSelectClose').addEventListener('click', close);
+    overlay.querySelector('.universalSelectCancel').addEventListener('click', close);
+    overlay.addEventListener('click', e => { if(e.target === overlay) close(); });
+    overlay.querySelector('.universalSelectSearch').addEventListener('input', e => {
+      const q = e.target.value.trim().toLocaleLowerCase('de');
+      overlay.querySelectorAll('.universalSelectOption').forEach(b => {
+        b.hidden = !b.dataset.search.includes(q);
+      });
+    });
+    document.addEventListener('keydown', e => {
+      if(e.key === 'Escape' && overlay.classList.contains('open')) close();
+    });
+    return overlay;
+  }
+
+  function selectTitle(select){
+    const explicit = select.getAttribute('aria-label');
+    if(explicit) return explicit.replace(/\s+(auswählen|wählen)$/i,'');
+    const label = select.closest('label');
+    if(label){
+      const clone = label.cloneNode(true);
+      clone.querySelectorAll('select,input,textarea').forEach(el=>el.remove());
+      const value = clone.textContent.trim();
+      if(value) return value;
+    }
+    return 'Bitte auswählen';
+  }
+
+  function openPicker(select){
+    if(!select || select.disabled) return;
+    const modal = ensurePicker();
+    activeSelect = select;
+    const title = selectTitle(select);
+    modal.querySelector('#universalSelectTitle').textContent = title;
+    const list = modal.querySelector('.universalSelectOptions');
+    const search = modal.querySelector('.universalSelectSearch');
+    list.innerHTML = '';
+    const options = Array.from(select.options).filter(o => !o.disabled);
+    search.hidden = options.length < 9;
+    search.value = '';
+    options.forEach(option => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'universalSelectOption' + (option.value === select.value ? ' selected' : '');
+      button.setAttribute('role','option');
+      button.setAttribute('aria-selected', option.value === select.value ? 'true' : 'false');
+      button.dataset.search = (option.textContent || '').toLocaleLowerCase('de');
+      button.innerHTML = `<span class="universalSelectOptionText"></span><span class="universalSelectCheck" aria-hidden="true">✓</span>`;
+      button.querySelector('.universalSelectOptionText').textContent = option.textContent.trim();
+      button.addEventListener('click', () => {
+        if(!activeSelect) return;
+        activeSelect.value = option.value;
+        activeSelect.dispatchEvent(new Event('input',{bubbles:true}));
+        activeSelect.dispatchEvent(new Event('change',{bubbles:true}));
+        modal.classList.remove('open');
+        activeSelect = null;
+      });
+      list.append(button);
+    });
+    if(!options.length){
+      const empty = document.createElement('p');
+      empty.className = 'universalSelectEmpty';
+      empty.textContent = 'Keine Auswahlmöglichkeiten vorhanden.';
+      list.append(empty);
+    }
+    modal.classList.add('open');
+    if(!search.hidden) setTimeout(()=>search.focus(),50);
+  }
+
+  // Capture before the browser opens its platform-specific native select menu.
+  document.addEventListener('pointerdown', e => {
+    const select = e.target.closest && e.target.closest('select');
+    if(!select || select.closest('.universalSelectDialog')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openPicker(select);
+  }, true);
+  document.addEventListener('click', e => {
+    const select = e.target.closest && e.target.closest('select');
+    if(!select || select.closest('.universalSelectDialog')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(!overlay || !overlay.classList.contains('open')) openPicker(select);
+  }, true);
+})();
