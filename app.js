@@ -98,15 +98,14 @@ function ensureHoursKeypad(){
   if(document.getElementById('hoursKeypad')) return;
   const panel=document.createElement('div');
   panel.id='hoursKeypad';
-  panel.className='hoursKeypad tagelohnInlineKeypad';
+  panel.className='hoursKeypad';
   panel.setAttribute('aria-label','Stunden eingeben');
   panel.innerHTML=`
     <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><button type="button" data-hours-key="done" aria-label="Stundeneingabe bestätigen">➜</button></div>
     <div class="hoursKeypadGrid">
       ${['1','2','3','4','5','6','7','8','9',',','0','back'].map(k=>`<button type="button" data-hours-key="${k}">${k==='back'?'⌫':k}</button>`).join('')}
     </div>`;
-  const dialog=document.querySelector('#tagelohnEmployeeWizard.open .tagelohnEmployeeWizardDialog');
-  (dialog||document.body).insertBefore(panel, dialog?.querySelector('.tagelohnEmployeeWizardActions')||null);
+  document.body.append(panel);
   panel.addEventListener('pointerdown',e=>e.preventDefault());
   panel.addEventListener('click',e=>{
     const key=e.target.closest('[data-hours-key]')?.dataset.hoursKey;
@@ -1135,8 +1134,8 @@ function openTagelohnMaterialPopup(){
     const panel=document.createElement('div');panel.id='tagelohnGlobalNumpad';panel.className='tagelohnNumpad tagelohnGlobalNumpad';
     panel.setAttribute('role','group');panel.setAttribute('aria-label',isDn?'Nennweite eingeben':'Materialmenge eingeben');
     panel.innerHTML=`<div class="tagelohnNumpadHead"><strong>${isDn?'Nennweite':'Menge eingeben'}</strong><button type="button" class="tagelohnNumpadConfirm" aria-label="Eingabe bestätigen">➜</button></div><div class="tagelohnNumpadKeys">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-key="${k}">${k}</button>`).join('')}</div>`;
-    panel.classList.add('tagelohnInlineKeypad');
-    body.append(panel);
+    panel.classList.add('open');
+    document.body.append(panel);
     panel.addEventListener('pointerdown',e=>e.preventDefault());
     panel.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.key;if(k==='⌫')input.value=input.value.slice(0,-1);else if(k===','){if(!isDn&&!input.value.includes(','))input.value+=(input.value?'': '0')+',';}else if(/^\d$/.test(k))input.value+=k;});
     panel.querySelector('.tagelohnNumpadConfirm').onclick=()=>{panel.remove();activeQty=null;if(isDn){const v=input.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;showMaterials();}}else input.dispatchEvent(new Event('input',{bubbles:true}));};
