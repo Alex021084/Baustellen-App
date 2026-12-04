@@ -727,9 +727,12 @@ function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt
 
 function renderCustomerSelect(selectedName=''){
   const s=$('contractorSelect');
-  s.innerHTML='<option value="">— Kunde auswählen —</option>'+customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="__manual__">Manuell / anderer Auftraggeber</option>';
+  // Im Auftraggeber-Popup ausschließlich tatsächlich angelegte Kunden anzeigen.
+  // Platzhalter und manuelle Sonderauswahl werden bewusst nicht angeboten.
+  s.innerHTML=customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   const match=customers.find(c=>c.name===selectedName);
-  s.value=match?match.id:(selectedName?'__manual__':'');
+  if(match) s.value=match.id;
+  else s.selectedIndex=-1;
   customerChanged();
 }
 function renderProjectSelect(selectedProject=''){
