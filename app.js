@@ -1827,19 +1827,44 @@ async function createPdf(options={}){
     const contentTop=H-565;
     data.works.slice(0,12).forEach((v,i)=>drawWrapped(page,normal,'• '+v,54,contentTop-i*14,285,9.2,1,2));
 
-    // Material / sonstige Leistungen: Menge und Einheit immer zuerst,
-    // danach rechts daneben die Materialbezeichnung. Maximal zehn Positionen.
-    const materialRows=(Array.isArray(data.materials)?data.materials:[]).slice(0,10);
-    materialRows.forEach((entry,i)=>{
+    // Material / sonstige Leistungen: alle Einträge übernehmen.
+    // Die Vorlagenseite bietet Platz für zehn Positionen; weitere Einträge
+    // werden auf automatisch angelegte Fortsetzungsseiten geschrieben.
+    const materialRows=Array.isArray(data.materials)?data.materials:[];
+    const parseMaterialRow=(entry)=>{
       const raw=String(entry??'').trim();
       const match=raw.match(/^(.*?)\s*[–—-]\s*(\d+(?:[.,]\d+)?)\s*([\p{L}]+)?\s*$/u);
-      const material=match?match[1].trim():raw;
-      const quantity=match?`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`:'';
+      return {material:match?match[1].trim():raw,quantity:match?`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`:''};
+    };
+    materialRows.slice(0,10).forEach((entry,i)=>{
+      const {material,quantity}=parseMaterialRow(entry);
       const y=contentTop-i*14;
       if(quantity) drawWrapped(page,normal,quantity,355,y,38,9.2,1,1);
       drawWrapped(page,normal,material,398,y,152,9.2,1,2);
     });
-    if(data.signature&&data.signature.length>100){const sigPng=await pdf.embedPng(data.signature);page.drawImage(sigPng,{x:54,y:70,width:190,height:70,opacity:1})}
+    let signaturePage=page;
+    if(materialRows.length>10){
+      const continuationCapacity=36;
+      for(let offset=10;offset<materialRows.length;offset+=continuationCapacity){
+        const continuation=pdf.addPage([W,H]);
+        signaturePage=continuation;
+        continuation.drawText('Material / sonstige Leistungen – Fortsetzung',{x:54,y:H-72,size:14,font:bold});
+        continuation.drawText(`${data.contractor||'Tagelohnnachweis'} · ${formatDate(data.date)}`,{x:54,y:H-94,size:9,font:normal});
+        continuation.drawLine({start:{x:54,y:H-108},end:{x:W-54,y:H-108},thickness:0.8,color:rgb(0.75,0.79,0.83)});
+        const chunk=materialRows.slice(offset,offset+continuationCapacity);
+        chunk.forEach((entry,i)=>{
+          const {material,quantity}=parseMaterialRow(entry);
+          const y=H-132-i*17;
+          continuation.drawText(String(offset+i+1)+'.',{x:54,y,size:8.8,font:normal});
+          if(quantity)drawWrapped(continuation,normal,quantity,78,y,58,8.8,1,1);
+          drawWrapped(continuation,normal,material,145,y,Math.max(100,W-199),8.8,1,2);
+        });
+      }
+    }
+    if(data.signature&&data.signature.length>100){
+      const sigPng=await pdf.embedPng(data.signature);
+      signaturePage.drawImage(sigPng,{x:54,y:70,width:190,height:70,opacity:1});
+    }
     const out=await pdf.save({useObjectStreams:false});
     if(fileHandle){
       const writable=await fileHandle.createWritable();
@@ -2121,28 +2146,50 @@ async function createTagesberichtPdf(data){
     // Arbeiten links und Material rechts innerhalb der jeweiligen Spalten.
     data.works.slice(0,12).forEach((v,i)=>wrap(`• ${v}`,55.5,340.0-i*12.8,350,8.1,3));
 
-    // Materialtabelle: Menge steht links, Materialbezeichnung direkt rechts daneben.
-    // Die vorhandenen Materialeinträge enden üblicherweise auf „– 24,5 m“ bzw. „– 5 Stk“.
-    // Maximal zehn Positionen passen in den vorgesehenen Bereich der PDF-Vorlage.
-    const materialRows=(Array.isArray(data.materials)?data.materials:[]).slice(0,10);
-    materialRows.forEach((entry,i)=>{
+    // Alle Materialien übernehmen. Die Vorlage bietet Platz für zehn Zeilen;
+    // weitere Positionen werden auf übersichtlichen Fortsetzungsseiten ausgegeben.
+    const materialRows=Array.isArray(data.materials)?data.materials:[];
+    const parseReportMaterial=(entry)=>{
       const raw=String(entry??'').trim();
       const match=raw.match(/^(.*?)\s*[–—-]\s*(\d+(?:[.,]\d+)?)\s*([\p{L}]+)?\s*$/u);
-      let quantity='', material=raw;
-      if(match){
-        material=match[1].trim();
-        quantity=`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`;
-      }
+      return {material:match?match[1].trim():raw,quantity:match?`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`:''};
+    };
+    materialRows.slice(0,10).forEach((entry,i)=>{
+      const {material,quantity}=parseReportMaterial(entry);
       const y=340.0-i*12.8;
       text(quantity,435.0,y,7.6,normal,43);
       text(material,480.0,y,7.4,normal,112);
     });
-
+    const textOnPage=(target,value,x,y,maxWidth,size,font)=>{const v=String(value??'').trim();if(!v)return;const fitted=fitText(font,v,maxWidth,size,6.2);target.drawText(v,{x,y,size:fitted,font});};
+    let reportSignaturePage=page;
+    if(materialRows.length>10){
+      const continuationCapacity=42;
+      for(let offset=10;offset<materialRows.length;offset+=continuationCapacity){
+        const continuation=pdf.addPage([page.getWidth(),page.getHeight()]);
+        reportSignaturePage=continuation;
+        const pageW=continuation.getWidth(),pageH=continuation.getHeight();
+        continuation.drawText('Materiallieferung – Fortsetzung',{x:55,y:pageH-72,size:14,font:bold});
+        continuation.drawText(`${data.customer||'Tagesbericht'} · ${formatDate(data.date)}`,{x:55,y:pageH-94,size:9,font:normal});
+        continuation.drawLine({start:{x:55,y:pageH-108},end:{x:pageW-55,y:pageH-108},thickness:0.8,color:rgb(0.75,0.79,0.83)});
+        materialRows.slice(offset,offset+continuationCapacity).forEach((entry,i)=>{
+          const {material,quantity}=parseReportMaterial(entry);
+          const y=pageH-132-i*15;
+          continuation.drawText(String(offset+i+1)+'.',{x:55,y,size:8.5,font:normal});
+          textOnPage(continuation,quantity,82,y,65,8.2,normal);
+          textOnPage(continuation,material,153,y,Math.max(100,pageW-208),8.2,normal);
+        });
+      }
+    }
     if(data.signature&&data.signature.length>100){
       const sig=await pdf.embedPng(data.signature);
-      page.drawImage(sig,{x:64,y:101,width:180,height:62,opacity:1});
+      reportSignaturePage.drawImage(sig,{x:64,y:101,width:180,height:62,opacity:1});
     }
-    if(data.signerName) text(data.signerName,250,58,8.5,normal,150);
+    if(data.signerName){
+      const signPage=reportSignaturePage;
+      const label=`${data.signerName}`;
+      const fitted=fitText(normal,label,150,8.5,6.5);
+      signPage.drawText(label,{x:250,y:58,size:fitted,font:normal});
+    }
 
     const out=await pdf.save({useObjectStreams:false});
     const blob=new Blob([out],{type:'application/pdf'}), filename=tagesberichtPdfFilename(data);
