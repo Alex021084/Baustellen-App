@@ -952,118 +952,82 @@ function openServicePicker(kind,onChoose,onCancel,selected=''){
 }
 function renderEmployeeEntry(e={}){
   const selectedService=e.service||e.activity||'';
-  const d=document.createElement('div'); d.className='employee';
-  d.innerHTML=`<button type="button" class="del">Löschen</button><b>Mitarbeiter</b>
-  <label>Name des Mitarbeiters<select class="name" autocomplete="off" aria-label="Mitarbeiter auswählen">${employeeOptions(e.name||'')}</select></label>
+  const d=document.createElement('div'); d.className='employee employeeCompact';
+  d.innerHTML=`<div class="employeeCompactHead">
+    <div class="employeeCompactIdentity"><select class="name" autocomplete="off" aria-label="Mitarbeiter auswählen">${employeeOptions(e.name||'')}</select><span class="employeeCompactService">${esc(selectedService||'Tätigkeit auswählen')}</span></div>
+    <label class="employeeHoursLabel">Std.<input class="hours" type="text" inputmode="decimal" autocomplete="off" aria-label="Stunden" placeholder="7,5" value="${String(e.hours??'').replace('.',',')}"></label>
+    <button type="button" class="del" aria-label="Mitarbeiter entfernen">×</button>
+  </div>
   <input class="service" type="hidden" value="${esc(selectedService)}">
-  <div class="selectedServiceLabel">Leistung: <strong>${esc(selectedService||'Noch nicht ausgewählt')}</strong></div>
-  <label>Stunden<input class="hours" type="text" inputmode="none" autocomplete="off" readonly aria-label="Stunden – Zahlenfeld öffnen" value="${String(e.hours??'').replace('.',',')}"></label>
-  <div class="grid grid3"><label>Anfang<select class="start timeSelect" aria-label="Anfang auswählen">${timeOptions(e.start||'')}</select></label><label>Ende<select class="end timeSelect" aria-label="Ende auswählen">${timeOptions(e.end||'')}</select></label><label>Pause<select class="pause" aria-label="Pause auswählen">${pauseOptions(e.pause??0)}</select></label></div>`;
+  <div class="grid grid3 employeeCompactTimes"><label>Anfang<select class="start timeSelect" aria-label="Anfang auswählen">${timeOptions(e.start||'')}</select></label><label>Ende<select class="end timeSelect" aria-label="Ende auswählen">${timeOptions(e.end||'')}</select></label><label>Pause<select class="pause" aria-label="Pause auswählen">${pauseOptions(e.pause??0)}</select></label></div>`;
   d.querySelector('.del').onclick=()=>d.remove();
   d.querySelector('.name').addEventListener('change',()=>{
-    if(!d.querySelector('.name').value){d.querySelector('.service').value='';d.querySelector('.selectedServiceLabel strong').textContent='Noch nicht ausgewählt';return;}
-    openServicePicker('tagelohn',selected=>{d.querySelector('.service').value=selected;d.querySelector('.selectedServiceLabel strong').textContent=selected;},()=>{d.querySelector('.name').value='';d.querySelector('.service').value='';d.querySelector('.selectedServiceLabel strong').textContent='Noch nicht ausgewählt';},selectedService);
+    const selectedName=d.querySelector('.name').value;
+    if(!selectedName){d.querySelector('.service').value='';d.querySelector('.selectedServiceLabel strong')?.remove();d.querySelector('.employeeCompactService').textContent='Tätigkeit auswählen';return;}
+    openServicePicker('tagelohn',selected=>{d.querySelector('.service').value=selected;d.querySelector('.employeeCompactService').textContent=selected;},()=>{d.querySelector('.name').value=e.name||'';},selectedService);
   });
-  ['start','end','pause'].forEach(c=>d.querySelector('.'+c).oninput=()=>calc(d));
+  ['start','end','pause'].forEach(c=>d.querySelector('.'+c).onchange=()=>calc(d));
+  d.querySelector('.hours').addEventListener('change',ev=>{const v=parseHoursValue(ev.target.value);if(v>24){alert('Bitte höchstens 24 Stunden eingeben.');ev.target.value='';}});
   $('employees').append(d);
 }
 function addEmp(){
   if(!employees.length){alert('Bitte lege zuerst unter Verwaltung mindestens einen Mitarbeiter an.');return;}
   let modal=document.getElementById('tagelohnEmployeeWizard');
   if(!modal){
-    modal=document.createElement('div');
-    modal.id='tagelohnEmployeeWizard';
-    modal.className='tagelohnEmployeeWizardOverlay';
+    modal=document.createElement('div');modal.id='tagelohnEmployeeWizard';modal.className='tagelohnEmployeeWizardOverlay';
     modal.innerHTML=`<div class="tagelohnEmployeeWizardDialog" role="dialog" aria-modal="true" aria-labelledby="tagelohnEmployeeWizardTitle">
       <button type="button" class="tagelohnEmployeeWizardClose" aria-label="Schließen">×</button>
       <div class="tagelohnEmployeeWizardStep" id="tagelohnEmployeeWizardStep">Schritt 1 von 3</div>
       <h2 id="tagelohnEmployeeWizardTitle">Mitarbeiter auswählen</h2>
       <div id="tagelohnEmployeeWizardBody"></div>
-      <div class="tagelohnEmployeeWizardActions">
-        <button type="button" class="secondary" id="tagelohnEmployeeWizardCancel">Abbrechen</button>
-        <button type="button" class="primary" id="tagelohnEmployeeWizardNext">Weiter</button>
-      </div>
-    </div>`;
-    document.body.append(modal);
+      <div class="tagelohnEmployeeWizardActions"><button type="button" class="secondary" id="tagelohnEmployeeWizardCancel">Abbrechen</button><button type="button" class="primary" id="tagelohnEmployeeWizardNext" style="display:none">Mitarbeiter hinzufügen</button></div>
+    </div>`;document.body.append(modal);
   }
-  let stage=1, name='', service='', mode='time';
-  const body=modal.querySelector('#tagelohnEmployeeWizardBody');
-  const title=modal.querySelector('#tagelohnEmployeeWizardTitle');
-  const step=modal.querySelector('#tagelohnEmployeeWizardStep');
-  const next=modal.querySelector('#tagelohnEmployeeWizardNext');
+  let stage=1,name='',service='';
+  const body=modal.querySelector('#tagelohnEmployeeWizardBody'),title=modal.querySelector('#tagelohnEmployeeWizardTitle'),step=modal.querySelector('#tagelohnEmployeeWizardStep'),next=modal.querySelector('#tagelohnEmployeeWizardNext');
   const close=()=>modal.classList.remove('open');
-  const showStage3=()=>{
-    stage=3;step.textContent='Schritt 3 von 3';title.textContent='Arbeitszeit eintragen';
-    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(service)}</p>
-      <div class="tagelohnTimeMode">
-        <label><input type="radio" name="tagelohnTimeMode" value="time" checked> Uhrzeit eingeben</label>
-        <label><input type="radio" name="tagelohnTimeMode" value="hours"> Stunden direkt eingeben</label>
-      </div>
-      <div id="tagelohnTimeFields" class="tagelohnTimeFields">
-        <label>Arbeitsbeginn<select id="wizardEmployeeStart" class="timeSelect">${timeOptions('')}</select></label>
-        <label>Arbeitsende<select id="wizardEmployeeEnd" class="timeSelect">${timeOptions('')}</select></label>
-        <label>Pause<select id="wizardEmployeePause">${pauseOptions(0)}</select></label>
-      </div>
-      <div id="tagelohnDirectHours" style="display:none"><label>Gesamtstunden<input id="wizardEmployeeHours" type="number" min="0" max="24" step="0.25" inputmode="decimal" placeholder="z. B. 7,5"></label></div>`;
-    body.querySelectorAll('input[name="tagelohnTimeMode"]').forEach(r=>r.addEventListener('change',()=>{
-      mode=r.value;
-      body.querySelector('#tagelohnTimeFields').style.display=mode==='time'?'grid':'none';
-      body.querySelector('#tagelohnDirectHours').style.display=mode==='hours'?'block':'none';
-    }));
-    next.textContent='Mitarbeiter hinzufügen';
-  };
   const cancel=()=>close();
-  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;
-  modal.querySelector('#tagelohnEmployeeWizardCancel').onclick=cancel;
-  modal.onclick=e=>{if(e.target===modal)cancel();};
-  next.onclick=()=>{
-    if(stage===1){
-      name=body.querySelector('#wizardEmployeeName')?.value||'';
-      if(!name){alert('Bitte einen Mitarbeiter auswählen.');return;}
-      stage=2;step.textContent='Schritt 2 von 3';title.textContent='Tätigkeit auswählen';
-      body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong></p><div class="tagelohnActivityChoices"></div>`;
-      const choices=body.querySelector('.tagelohnActivityChoices');
-      if(!services.length){alert('Bitte lege zuerst unter Verwaltung eine Leistung an.');stage=1;renderStage1();return;}
-      services.forEach(v=>{
-        const b=document.createElement('button');b.type='button';b.className='tagelohnActivityChoice';b.textContent=v;
-        b.onclick=()=>{service=v;showStage3();};choices.append(b);
-      });
-      next.textContent='Weiter';return;
-    }
-    if(stage===2){if(!service){alert('Bitte wähle eine Tätigkeit aus.');return;}showStage3();return;}
-    let start='',end='',pause=0,hours='';
-    if(mode==='time'){
-      start=body.querySelector('#wizardEmployeeStart').value;
-      end=body.querySelector('#wizardEmployeeEnd').value;
-      pause=Number(body.querySelector('#wizardEmployeePause').value||0);
-      if(!start||!end){alert('Bitte Arbeitsbeginn und Arbeitsende auswählen.');return;}
-      const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number);
-      const minutes=eh*60+em-sh*60-sm-pause;
-      if(minutes<0){alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');return;}
-      hours=(minutes/60).toFixed(2).replace('.',',');
-    }else{
-      const raw=body.querySelector('#wizardEmployeeHours').value.trim().replace(',','.');
-      const value=Number(raw);
-      if(!raw||!Number.isFinite(value)||value<=0||value>24){alert('Bitte eine gültige Stundenzahl zwischen 0 und 24 eingeben.');return;}
-      hours=value.toFixed(2).replace('.',',');
-    }
-    renderEmployeeEntry({name,service,start,end,pause,hours});
-    close();
+  const showActivity=()=>{
+    stage=2;step.textContent='Schritt 2 von 3 · Tätigkeit';title.textContent='Tätigkeit auswählen';next.style.display='none';
+    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong></p><div class="tagelohnActivityChoices"></div>`;
+    const choices=body.querySelector('.tagelohnActivityChoices');
+    if(!services.length){alert('Bitte lege zuerst unter Verwaltung eine Leistung an.');renderStage1();return;}
+    services.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='tagelohnActivityChoice';b.textContent=v;b.onclick=()=>{service=v;showTimeEntry();};choices.append(b);});
   };
-  function renderStage1(){
-    stage=1;step.textContent='Schritt 1 von 3';title.textContent='Mitarbeiter auswählen';
-    body.innerHTML=`<label>Mitarbeiter<select id="wizardEmployeeName">${employeeOptions('')}</select></label>`;
-    next.textContent='Weiter';
-  }
-  renderStage1();
-  modal.classList.add('open');
+  const calculateWizardHours=()=>{
+    const start=body.querySelector('#wizardEmployeeStart').value,end=body.querySelector('#wizardEmployeeEnd').value,pause=Number(body.querySelector('#wizardEmployeePause').value||0);
+    if(!start||!end)return;
+    const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number),minutes=eh*60+em-sh*60-sm-pause;
+    if(minutes>=0)body.querySelector('#wizardEmployeeHours').value=(minutes/60).toFixed(2).replace('.',',');
+    else alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');
+  };
+  const showTimeEntry=()=>{
+    stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
+    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(service)}</p>
+      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="decimal" autocomplete="off" placeholder="Wird aus Uhrzeiten berechnet"></label>
+      <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="wizardEmployeeStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="wizardEmployeeEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="wizardEmployeePause">${pauseOptions(0)}</select></label></div>
+      <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
+    ['wizardEmployeeStart','wizardEmployeeEnd','wizardEmployeePause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateWizardHours));
+  };
+  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;modal.querySelector('#tagelohnEmployeeWizardCancel').onclick=cancel;modal.onclick=e=>{if(e.target===modal)cancel();};
+  next.onclick=()=>{
+    if(stage!==3)return;
+    const start=body.querySelector('#wizardEmployeeStart').value,end=body.querySelector('#wizardEmployeeEnd').value,pause=Number(body.querySelector('#wizardEmployeePause').value||0);
+    const raw=body.querySelector('#wizardEmployeeHours').value.trim().replace(',','.'),value=Number(raw);
+    if(!raw||!Number.isFinite(value)||value<=0||value>24){alert('Bitte eine gültige Stundenzahl zwischen 0 und 24 eingeben oder Arbeitsbeginn und -ende auswählen.');return;}
+    if((start&&!end)||(!start&&end)){alert('Bitte Arbeitsbeginn und Arbeitsende vollständig eingeben.');return;}
+    if(start&&end){const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number);if(eh*60+em-sh*60-sm-pause<0){alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');return;}}
+    renderEmployeeEntry({name,service,start,end,pause,hours:value.toFixed(2).replace('.',',')});close();
+  };
+  function renderStage1(){stage=1;step.textContent='Schritt 1 von 3 · Mitarbeiter';title.textContent='Mitarbeiter auswählen';next.style.display='none';body.innerHTML=`<label>Mitarbeiter<select id="wizardEmployeeName">${employeeOptions('')}</select></label>`;body.querySelector('#wizardEmployeeName').addEventListener('change',()=>{name=body.querySelector('#wizardEmployeeName').value;if(name)showActivity();});}
+  renderStage1();modal.classList.add('open');
 }
 function parseHoursValue(value){
   const normalized=String(value??'').trim().replace(',','.');
   const number=Number(normalized);
   return Number.isFinite(number)?number:0;
 }
-function calc(d){let s=d.querySelector('.start').value,e=d.querySelector('.end').value,p=+(d.querySelector('.pause').value||0);if(s&&e){let a=s.split(':').map(Number),b=e.split(':').map(Number),m=b[0]*60+b[1]-a[0]*60-a[1]-p;if(m>=0)d.querySelector('.hours').value=(m/60).toFixed(2).replace('.',',')}}
+function calc(d){const s=d.querySelector('.start')?.value,e=d.querySelector('.end')?.value,p=+(d.querySelector('.pause')?.value||0),hours=d.querySelector('.hours');if(s&&e&&hours){const a=s.split(':').map(Number),b=e.split(':').map(Number),m=b[0]*60+b[1]-a[0]*60-a[1]-p;if(m>=0)hours.value=(m/60).toFixed(2).replace('.',',');}}
 function item(id,v=''){
   const d=document.createElement('div');
   d.className='item';

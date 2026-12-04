@@ -3573,3 +3573,24 @@ body:has(#tagelohnPdfPreview.active) nav{
 .tagelohnTimeFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tagelohnTimeFields label:last-child{grid-column:1/-1}
 @media(max-width:520px){.tagelohnEmployeeWizardDialog{padding:24px 16px 16px}.tagelohnActivityChoices{grid-template-columns:1fr}.tagelohnEmployeeWizardActions{position:sticky;bottom:-16px;background:#fff;padding:12px 0 0}.tagelohnEmployeeWizardActions button{flex:1}}
+
+/* Mitarbeiterübersicht: kompakte Zeilen mit Stunden direkt im Kopfbereich */
+.employee.employeeCompact{padding:10px 12px!important;margin:7px 0!important;border-radius:12px!important;background:#fff!important}
+.employeeCompactHead{display:grid;grid-template-columns:minmax(0,1fr) 92px 34px;align-items:center;gap:8px}
+.employeeCompactIdentity{min-width:0;display:flex;flex-direction:column;gap:3px}
+.employeeCompactIdentity .name{width:100%;min-width:0;margin:0!important;padding:7px 9px!important;min-height:38px!important;font-size:15px!important;font-weight:700!important}
+.employeeCompactService{font-size:12px;color:var(--muted);padding-left:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.employeeHoursLabel{margin:0!important;font-size:11px!important;text-align:center}
+.employeeHoursLabel .hours{margin:3px 0 0!important;padding:7px 5px!important;min-height:38px!important;text-align:center;font-size:16px!important;font-weight:750!important}
+.employeeCompactHead .del{float:none;width:32px;height:32px;padding:0!important;font-size:20px}
+.employeeCompactTimes{margin-top:5px;gap:7px!important}
+.employeeCompactTimes label{margin:4px 0 0!important;font-size:11px!important}
+.employeeCompactTimes select{margin-top:3px!important;padding:7px 8px!important;min-height:36px!important;font-size:13px!important;border-radius:8px!important}
+.wizardHoursTop{margin:8px 0 16px!important;font-size:14px!important}
+.wizardHoursTop input{font-size:22px!important;font-weight:750!important;text-align:center;min-height:58px!important}
+.wizardHoursHint{font-size:12px;color:#77818b;line-height:1.45;margin:12px 0 0}
+.tagelohnTimeFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tagelohnTimeFields label:last-child{grid-column:1/-1}
+.tagelohnTimeFields label{margin:6px 0!important}
+.tagelohnTimeFields select{width:100%;min-height:46px}
+@media(max-width:520px){.employeeCompactHead{grid-template-columns:minmax(0,1fr) 78px 30px;gap:6px}.employeeCompactIdentity .name{font-size:14px!important}.employeeHoursLabel .hours{font-size:15px!important}.employeeCompactTimes select{font-size:12px!important;padding:6px!important}.tagelohnTimeFields{grid-template-columns:1fr 1fr}}
