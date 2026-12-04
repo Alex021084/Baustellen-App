@@ -3796,3 +3796,18 @@ body:has(#tagelohnPdfPreview.active) nav{
 @media(max-width:600px){
   #tagelohnMaterialEntryPopup .tagelohnMaterialArticleList{grid-template-columns:1fr}
 }
+
+/* Material-Sammelerfassung mit eigenem Ziffernblock */
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticleList{grid-template-columns:repeat(2,minmax(0,1fr));}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticle{grid-template-columns:minmax(0,1fr) 76px;}
+#tagelohnMaterialEntryPopup .tagelohnMaterialArticle input{cursor:pointer;background:#fff;font-weight:800;}
+#tagelohnMaterialEntryPopup .tagelohnMaterialBatchFooter{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:14px 2px 4px;background:#fff;border-top:1px solid #e8edf2;z-index:2;}
+#tagelohnMaterialEntryPopup .tagelohnMaterialBatchCount{font-size:13px;font-weight:700;color:#66758a;}
+#tagelohnMaterialEntryPopup .tagelohnMaterialBatchFooter button{min-height:50px;padding:0 24px;border:0;border-radius:13px;background:linear-gradient(110deg,#f59e0b,#fbbf24);color:#182334;font-size:16px;font-weight:850;}
+#tagelohnMaterialEntryPopup .tagelohnNumpad{margin:14px 0;padding:14px;border:1px solid #dce5ed;border-radius:18px;background:#f8fafc;box-shadow:0 8px 24px rgba(20,35,55,.12);}
+#tagelohnMaterialEntryPopup .tagelohnNumpadHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#253449;font-size:16px;}
+#tagelohnMaterialEntryPopup .tagelohnNumpadConfirm{width:58px;height:50px;border:0;border-radius:13px;background:#16834b;color:white;font-size:30px;font-weight:900;box-shadow:0 3px 8px rgba(22,131,75,.22);}
+#tagelohnMaterialEntryPopup .tagelohnNumpadKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+#tagelohnMaterialEntryPopup .tagelohnNumpadKeys button{min-height:52px;border:1px solid #d6e0e9;border-radius:12px;background:white;color:#243247;font-size:22px;font-weight:800;}
+#tagelohnMaterialEntryPopup .tagelohnNumpadKeys button:active{background:#eaf5ee;border-color:#16834b;}
+@media(max-width:600px){#tagelohnMaterialEntryPopup .tagelohnMaterialArticleList{grid-template-columns:repeat(2,minmax(0,1fr));}#tagelohnMaterialEntryPopup .tagelohnMaterialArticle{grid-template-columns:minmax(0,1fr) 64px;gap:6px;padding:9px 7px;}#tagelohnMaterialEntryPopup .tagelohnMaterialArticleName{font-size:12px;}#tagelohnMaterialEntryPopup .tagelohnMaterialArticle input{height:42px;font-size:14px;}#tagelohnMaterialEntryPopup .tagelohnMaterialBatchFooter{align-items:stretch;flex-direction:column;}#tagelohnMaterialEntryPopup .tagelohnMaterialBatchFooter button{width:100%;}}
