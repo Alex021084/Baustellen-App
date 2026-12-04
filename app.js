@@ -1602,7 +1602,7 @@ async function createPdf(options={}){
         if(frame)frame.src=tagelohnPreviewUrl;
         const name=$('tagelohnPdfFilename');
         if(name)name.textContent=filename;
-        markCurrentTagelohnPdfCreated();
+        // Eine reine Vorschau gilt noch nicht als erstellte/gesicherte PDF.
         show('tagelohnPdfPreview');
         return true;
       }
@@ -2099,6 +2099,11 @@ $('shareTagelohnPdf')?.addEventListener('click',async()=>{
       a.href=url;a.download=tagelohnPreviewFilename||'Tagelohnnachweis.pdf';
       a.style.display='none';document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+    if(editingReportIndex!==null && reports[editingReportIndex]){
+      reports[editingReportIndex]={...reports[editingReportIndex],pdfCreated:true,pdfCreatedAt:new Date().toISOString()};
+      save();
+      render();
     }
   }catch(err){
     if(err?.name!=='AbortError'){console.error(err);alert('PDF konnte nicht geteilt werden: '+err.message);}
