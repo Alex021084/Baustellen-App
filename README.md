@@ -1,7 +1,10 @@
 # Tagelohn-App
 
-## Version 78 – PDF-Materialliste und Tabellenlinien
+## Version 79 – PDF-Materialliste und Tabellenlinien
 - Materialliste wird als zusätzliche PDF-Seite(n) an dieselbe PDF angehängt.
 - Seitenanzahl in der PDF-Vorschau wird deutlich sichtbar angezeigt.
 - Materialhinweis nach rechts versetzt.
 - Tabellenunterkante nach dem weißen Abdeckfeld wiederhergestellt.
+
+
+- PDF vollständig öffnen: öffnet die PDF im aktuellen Safari-Tab statt per Pop-up. Dadurch ist keine Pop-up-Freigabe erforderlich.

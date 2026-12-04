@@ -1771,9 +1771,12 @@ function pdfFilename(data){
 let tagelohnPreviewBlob=null, tagelohnPreviewUrl=null, tagelohnPreviewFilename='', tagelohnPreviewPageCount=1;
 const openTagelohnPdfFull=$('openTagelohnPdfFull');
 if(openTagelohnPdfFull)openTagelohnPdfFull.onclick=()=>{
-  if(!tagelohnPreviewUrl)return;
-  const opened=window.open(tagelohnPreviewUrl,'_blank','noopener');
-  if(!opened)alert('Bitte Pop-ups für diese App erlauben, damit die vollständige PDF geöffnet werden kann.');
+  if(!tagelohnPreviewUrl || !tagelohnPreviewBlob)return;
+  // iPad-Safari blockiert window.open() häufig oder liefert bei "noopener"
+  // absichtlich null zurück. Die PDF deshalb in derselben Registerkarte öffnen:
+  // kein Pop-up, keine Safari-Freigabe nötig. Mit "Zurück" im Browser gelangt
+  // der Nutzer wieder zur App.
+  window.location.assign(tagelohnPreviewUrl);
 };
 async function createPdf(options={}){
   const data=collect();
