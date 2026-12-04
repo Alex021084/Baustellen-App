@@ -4176,3 +4176,36 @@ button, select, input, textarea, .tagelohnActivityChoice, .serviceChoiceButton{
 #tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnTypeChoices > .serviceChoiceButton + .serviceChoiceButton{
   margin-top:16px !important;
 }
+
+/* v69: Materialkategorien als luftiges 2x2-Kachelraster (auch auf dem iPad) */
+#tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnCategoryChoices{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  column-gap:16px!important;
+  row-gap:16px!important;
+  align-items:stretch;
+  margin-top:14px;
+}
+#tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnCategoryChoices>.serviceChoiceButton{
+  width:100%!important;min-width:0!important;min-height:92px!important;margin:0!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  text-align:center!important;white-space:normal!important;
+}
+#tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnCategoryChoices>.serviceChoiceButton small{display:block;margin-top:5px}
+
+/* Mitarbeiter direkt aus einer sichtbaren Liste auswählen */
+.tagelohnEmployeeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.tagelohnEmployeeChoice{min-width:0;min-height:62px;padding:13px 12px;border:1px solid #d5dee8;border-radius:13px;background:#f7f9fc;color:#243247;font:inherit;font-weight:750;text-align:center;overflow-wrap:anywhere}
+.tagelohnEmployeeChoice:active{background:#edf4fb}
+
+/* Pfeil-Steuerungen ausblenden; Sortieren erfolgt durch Gedrückthalten und Ziehen */
+#works .item button:not(.del),#materials .item button:not(.del){display:none!important}
+#works .item,#materials .item{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+#works .item input,#materials .item input{-webkit-user-select:text;user-select:text}
+.itemDragging{position:relative;z-index:100!important;opacity:.94;outline:2px solid #e6a11a!important;background:#fff9e9!important;box-shadow:0 12px 30px rgba(24,38,58,.22)!important}
+.itemSortActive{overflow:visible!important}
+.itemSortActive .itemDragging{touch-action:none!important}
+@media(max-width:520px){
+  #tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnCategoryChoices{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+  .tagelohnEmployeeChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}

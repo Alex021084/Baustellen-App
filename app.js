@@ -1099,7 +1099,16 @@ function addEmp(){
     if(start&&end){const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number);if(eh*60+em-sh*60-sm-pause<0){alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');return;}}
     renderEmployeeEntry({name,service,start,end,pause,hours:value.toFixed(2).replace('.',',')});close();
   };
-  function renderStage1(){stage=1;step.textContent='Schritt 1 von 3 · Mitarbeiter';title.textContent='Mitarbeiter auswählen';next.style.display='none';body.innerHTML=`<label>Mitarbeiter<select id="wizardEmployeeName">${employeeOptions('')}</select></label>`;body.querySelector('#wizardEmployeeName').addEventListener('change',()=>{name=body.querySelector('#wizardEmployeeName').value;if(name)showActivity();});}
+  function renderStage1(){
+    stage=1;step.textContent='Mitarbeiter';title.textContent='Mitarbeiter auswählen';next.style.display='none';
+    body.innerHTML='<div class="tagelohnEmployeeChoices" aria-label="Mitarbeiterliste"></div>';
+    const list=body.querySelector('.tagelohnEmployeeChoices');
+    employees.forEach(employee=>{
+      const button=document.createElement('button');button.type='button';button.className='tagelohnEmployeeChoice';button.textContent=employee;
+      button.addEventListener('click',()=>{name=employee;showActivity();});list.append(button);
+    });
+    if(!employees.length)body.innerHTML='<p class="hint">Noch keine Mitarbeiter angelegt. Bitte zuerst Mitarbeiter in der Verwaltung hinzufügen.</p>';
+  }
   renderStage1();modal.classList.add('open');
 }
 function parseHoursValue(value){
@@ -1125,13 +1134,13 @@ function openTagelohnMaterialPopup(){
   const close=()=>{modal.classList.remove('open');document.getElementById('tagelohnGlobalNumpad')?.remove();activeQty=null;};
   const makeChoice=(label,action,detail='')=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.innerHTML=`<span>${esc(label)}</span>${detail?`<small>${esc(detail)}</small>`:''}`;b.onclick=action;body.append(b);};
   const filterChoices=()=>{};
-  const showType=()=>{stage='type';category=null;diameter='';pending=[];step.textContent='Schritt 1 · Art auswählen';title.textContent='Was möchtest du hinzufügen?';body.classList.add('tagelohnTypeChoices');back.style.display='none';body.innerHTML='';makeChoice('Material',showCategories,'KG, KG 2000 und weitere Materialien');makeChoice('Sonstige Leistung',showOtherService,'Arbeitsleistung oder freie Position eingeben');};
-  const showCategories=()=>{stage='category';category=null;diameter='';step.textContent='Schritt 2 · Materialkategorie';title.textContent='Materialkategorie auswählen';body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';body.innerHTML='';
+  const showType=()=>{stage='type';category=null;diameter='';pending=[];step.textContent='Schritt 1 · Art auswählen';title.textContent='Was möchtest du hinzufügen?';body.classList.remove('tagelohnCategoryChoices');body.classList.add('tagelohnTypeChoices');back.style.display='none';body.innerHTML='';makeChoice('Material',showCategories,'KG, KG 2000 und weitere Materialien');makeChoice('Sonstige Leistung',showOtherService,'Arbeitsleistung oder freie Position eingeben');};
+  const showCategories=()=>{stage='category';category=null;diameter='';step.textContent='Schritt 2 · Materialkategorie';title.textContent='Materialkategorie auswählen';body.classList.remove('tagelohnTypeChoices');body.classList.add('tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
     const kg=materialCatalog.find(c=>/^kg$/i.test(String(c.name||'').trim())),kg2=materialCatalog.find(c=>/^kg\s*2000$/i.test(String(c.name||'').trim()));
     [kg,kg2].filter(Boolean).forEach(c=>makeChoice(c.name,()=>{category={name:c.name,items:[...(c.items||[]).filter(m=>!/^formteil$/i.test(String(m.name||''))),{name:'Formteil',unit:'Stk'}]};showDiameter();},'Rohr und Formteile'));
     materialCatalog.filter(c=>!/^kg(\s*2000)?$/i.test(String(c.name||'').trim())&&!/^formteil$/i.test(String(c.name||'').trim())).forEach(c=>makeChoice(c.name,()=>{category=c;showMaterials();},`${(c.items||[]).length} Materialien`));
   };
-  const showDiameter=()=>{stage='diameter';step.textContent='Schritt 3 · Durchmesser';title.textContent=category.name+' · Durchmesser';back.style.display='inline-flex';body.innerHTML='<p class="hint">Bitte zuerst die passende Nennweite auswählen.</p><div class="tagelohnDnChoices"></div><label class="tagelohnMaterialField">Andere DN eingeben<input id="tagelohnCustomDn" type="text" inputmode="none" placeholder="Eigene Nennweite"></label>';const choices=body.querySelector('.tagelohnDnChoices');['DN 110','DN 125','DN 160','DN 200','DN 250','DN 315','DN 400','DN 500'].forEach(dn=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit';b.textContent=dn;b.onclick=()=>{diameter=dn;showMaterials();};choices.append(b);});const custom=body.querySelector('#tagelohnCustomDn');custom.addEventListener('focus',()=>openKeypad(custom,true));};
+  const showDiameter=()=>{stage='diameter';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 3 · Durchmesser';title.textContent=category.name+' · Durchmesser';back.style.display='inline-flex';body.innerHTML='<p class="hint">Bitte zuerst die passende Nennweite auswählen.</p><div class="tagelohnDnChoices"></div><label class="tagelohnMaterialField">Andere DN eingeben<input id="tagelohnCustomDn" type="text" inputmode="none" placeholder="Eigene Nennweite"></label>';const choices=body.querySelector('.tagelohnDnChoices');['DN 110','DN 125','DN 160','DN 200','DN 250','DN 315','DN 400','DN 500'].forEach(dn=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit';b.textContent=dn;b.onclick=()=>{diameter=dn;showMaterials();};choices.append(b);});const custom=body.querySelector('#tagelohnCustomDn');custom.addEventListener('focus',()=>openKeypad(custom,true));};
   const openKeypad=(input,isDn=false)=>{
     activeQty=input;
     document.getElementById('tagelohnGlobalNumpad')?.remove();
@@ -1146,7 +1155,7 @@ function openTagelohnMaterialPopup(){
     panel.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.key;if(k==='⌫')input.value=input.value.slice(0,-1);else if(k===','){if(!isDn&&!input.value.includes(','))input.value+=(input.value?'': '0')+',';}else if(/^\d$/.test(k))input.value+=k;syncDisplay();});
     panel.querySelector('.tagelohnNumpadConfirm').onclick=()=>{panel.remove();activeQty=null;if(isDn){const v=input.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;showMaterials();}}else input.dispatchEvent(new Event('input',{bubbles:true}));};
   };
-  const showMaterials=()=>{stage='materials';step.textContent='Schritt 4 · Artikel und Mengen';title.textContent=category.name+(diameter?' · '+diameter:'');body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';body.innerHTML='';if(!(category.items||[]).length){body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien hinterlegt.</p>';return;}
+  const showMaterials=()=>{stage='materials';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 4 · Artikel und Mengen';title.textContent=category.name+(diameter?' · '+diameter:'');body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';body.innerHTML='';if(!(category.items||[]).length){body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien hinterlegt.</p>';return;}
     const list=document.createElement('div');list.className='tagelohnMaterialArticleList';
     category.items.forEach(m=>{const row=document.createElement('div');row.className='tagelohnMaterialArticle';const name=document.createElement('div');name.className='tagelohnMaterialArticleName';name.textContent=m.name;const unit=document.createElement('small');unit.textContent=m.unit||'Stk';name.append(unit);const qty=document.createElement('input');qty.type='text';qty.readOnly=true;qty.inputMode='none';qty.placeholder='Menge';qty.value='';qty.setAttribute('aria-label',`Menge für ${m.name}`);qty.addEventListener('click',()=>openKeypad(qty));row.append(name,qty);list.append(row);});
     body.append(list);const footer=document.createElement('div');footer.className='tagelohnMaterialBatchFooter';footer.innerHTML='<span class="tagelohnMaterialBatchCount">Noch keine Mengen eingetragen</span><button type="button" class="primary" id="tagelohnMaterialBatchAdd">Hinzufügen</button>';body.append(footer);
@@ -1155,7 +1164,7 @@ function openTagelohnMaterialPopup(){
     list.addEventListener('input',()=>{const n=[...list.querySelectorAll('input')].filter(x=>x.value.trim()).length;footer.querySelector('span').textContent=n?`${n} Artikel mit Menge ausgewählt`:'Noch keine Mengen eingetragen';});
   };
   const saveEntry=(label)=>{item('materials',label);close();};
-  const showOtherService=()=>{stage='other';step.textContent='Schritt 2 · Sonstige Leistung';title.textContent='Sonstige Leistung eingeben';body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';selectedUnit='Stk';body.innerHTML=`<label class="tagelohnMaterialField">Bezeichnung<input id="tagelohnOtherName" type="text" autocomplete="off" placeholder="z. B. An- und Abfahrt"></label><label class="materialQuantityLabel">Menge<input id="tagelohnOtherQty" type="text" inputmode="none" autocomplete="off" placeholder="Menge eingeben" readonly></label><div class="tagelohnMaterialUnitLabel">Einheit auswählen</div><div class="tagelohnMaterialUnits" id="tagelohnOtherUnits"></div><button type="button" class="primary materialPickerAdd" id="tagelohnOtherAdd">Leistung übernehmen</button>`;const qty=body.querySelector('#tagelohnOtherQty');qty.onclick=()=>openKeypad(qty);const units=body.querySelector('#tagelohnOtherUnits');['Stk','m','lfm','qm','cbm','Sack'].forEach(unit=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit'+(unit===selectedUnit?' selected':'');b.textContent=unit;b.onclick=()=>{selectedUnit=unit;units.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));};units.append(b);});body.querySelector('#tagelohnOtherAdd').onclick=()=>{const name=body.querySelector('#tagelohnOtherName').value.trim(),raw=qty.value.trim().replace(',','.');if(!name){alert('Bitte eine Bezeichnung eingeben.');return;}if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}saveEntry(`${name} – ${String(Number(raw)).replace('.',',')} ${selectedUnit}`);};};
+  const showOtherService=()=>{stage='other';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 2 · Sonstige Leistung';title.textContent='Sonstige Leistung eingeben';body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';selectedUnit='Stk';body.innerHTML=`<label class="tagelohnMaterialField">Bezeichnung<input id="tagelohnOtherName" type="text" autocomplete="off" placeholder="z. B. An- und Abfahrt"></label><label class="materialQuantityLabel">Menge<input id="tagelohnOtherQty" type="text" inputmode="none" autocomplete="off" placeholder="Menge eingeben" readonly></label><div class="tagelohnMaterialUnitLabel">Einheit auswählen</div><div class="tagelohnMaterialUnits" id="tagelohnOtherUnits"></div><button type="button" class="primary materialPickerAdd" id="tagelohnOtherAdd">Leistung übernehmen</button>`;const qty=body.querySelector('#tagelohnOtherQty');qty.onclick=()=>openKeypad(qty);const units=body.querySelector('#tagelohnOtherUnits');['Stk','m','lfm','qm','cbm','Sack'].forEach(unit=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit'+(unit===selectedUnit?' selected':'');b.textContent=unit;b.onclick=()=>{selectedUnit=unit;units.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));};units.append(b);});body.querySelector('#tagelohnOtherAdd').onclick=()=>{const name=body.querySelector('#tagelohnOtherName').value.trim(),raw=qty.value.trim().replace(',','.');if(!name){alert('Bitte eine Bezeichnung eingeben.');return;}if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}saveEntry(`${name} – ${String(Number(raw)).replace('.',',')} ${selectedUnit}`);};};
   back.onclick=()=>{if(stage==='category')showType();else if(stage==='diameter')showCategories();else if(stage==='materials'){if(/^(kg|kg\s*2000)$/i.test(category.name.trim()))showDiameter();else showCategories();}else if(stage==='other')showType();};
   modal.querySelector('#tagelohnMaterialCancel').onclick=close;modal.querySelector('.servicePickerClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close();};
   modal.classList.add('open');showType();
@@ -1175,40 +1184,31 @@ function item(id,v=''){
   input.setAttribute('data-form-type','other');
   input.placeholder='Eintrag eingeben…';
   input.setAttribute('aria-label','Eintrag eingeben');
-  // Eintrag per Gedrückthalten direkt auf der Kachel verschieben (auch auf iPad/iPhone).
-  const del=document.createElement('button');
-  del.type='button'; del.className='del'; del.setAttribute('aria-label','Eintrag entfernen'); del.textContent='×';
-  const refreshMoveButtons=()=>{};
-  let pressTimer=null, dragging=false, startY=0, pointerId=null;
+  // Long-Press-Sortierung für iPad/Safari über native Touch-Events.
+  let pressTimer=null, dragging=false, touchId=null, touchStartY=0, mouseStartY=0, mouseDown=false;
   const clearPress=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}};
-  const stopDrag=()=>{
-    clearPress();
-    if(dragging){d.classList.remove('itemDragging');dragging=false;document.body.classList.remove('itemSortActive');}
-    pointerId=null;
-  };
-  d.addEventListener('pointerdown',e=>{
-    if(e.target.closest('button')) return;
-    if(e.pointerType==='mouse' && e.button!==0) return;
-    clearPress(); startY=e.clientY; pointerId=e.pointerId;
-    pressTimer=setTimeout(()=>{
-      dragging=true; d.classList.add('itemDragging'); document.body.classList.add('itemSortActive');
-      if(navigator.vibrate) navigator.vibrate(18);
-    },380);
-  });
-  d.addEventListener('pointermove',e=>{
-    if(pointerId!==e.pointerId) return;
-    if(!dragging && Math.abs(e.clientY-startY)>10){clearPress();return;}
-    if(!dragging) return;
-    e.preventDefault();
-    const parent=d.parentElement;
+  const moveRow=(clientY)=>{
+    const parent=d.parentElement;if(!parent)return;
     const siblings=[...parent.querySelectorAll(':scope > .item')].filter(x=>x!==d);
     let target=null;
-    for(const sibling of siblings){const r=sibling.getBoundingClientRect();if(e.clientY<r.top+r.height/2){target=sibling;break;}}
-    if(target) parent.insertBefore(d,target); else parent.appendChild(d);
-  });
-  d.addEventListener('pointerup',stopDrag);
-  d.addEventListener('pointercancel',stopDrag);
-  d.addEventListener('lostpointercapture',stopDrag);
+    for(const sibling of siblings){const r=sibling.getBoundingClientRect();if(clientY<r.top+r.height/2){target=sibling;break;}}
+    if(target)parent.insertBefore(d,target);else parent.appendChild(d);
+  };
+  const beginDrag=()=>{dragging=true;d.classList.add('itemDragging');document.body.classList.add('itemSortActive');if(navigator.vibrate)navigator.vibrate(22);};
+  const finishDrag=()=>{clearPress();if(dragging){d.classList.remove('itemDragging');document.body.classList.remove('itemSortActive');}dragging=false;touchId=null;mouseDown=false;};
+  d.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||e.target.closest('button'))return;
+    const t=e.touches[0];touchId=t.identifier;touchStartY=t.clientY;clearPress();pressTimer=setTimeout(beginDrag,420);
+  },{passive:true});
+  d.addEventListener('touchmove',e=>{
+    if(touchId===null)return;const t=[...e.touches].find(x=>x.identifier===touchId);if(!t)return;
+    if(!dragging&&Math.abs(t.clientY-touchStartY)>12){clearPress();touchId=null;return;}
+    if(dragging){e.preventDefault();moveRow(t.clientY);}
+  },{passive:false});
+  d.addEventListener('touchend',finishDrag,{passive:true});d.addEventListener('touchcancel',finishDrag,{passive:true});
+  d.addEventListener('mousedown',e=>{if(e.button!==0||e.target.closest('button'))return;mouseDown=true;mouseStartY=e.clientY;clearPress();pressTimer=setTimeout(beginDrag,420);});
+  document.addEventListener('mousemove',e=>{if(!mouseDown)return;if(!dragging&&Math.abs(e.clientY-mouseStartY)>12){clearPress();return;}if(dragging)moveRow(e.clientY);});
+  document.addEventListener('mouseup',()=>{if(mouseDown)finishDrag();});
   del.onclick=()=>d.remove();
   d.append(input,del);
   $(id).append(d);
