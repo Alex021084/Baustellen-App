@@ -4407,3 +4407,45 @@ body:has(#tagelohnPdfPreview.active) .tagelohnPdfFrameWrap{
   overflow:visible!important;
   touch-action:pan-y!important;
 }
+
+
+/* v82: iPad Safari – die PDF-Vorschau bekommt einen eigenen, festen Scrollbereich.
+   Damit ist Scrollen unabhängig von gesperrtem Dokument-/Body-Scrolling möglich. */
+main:has(#tagelohnPdfPreview.active){
+  position:static!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  transform:none!important;
+}
+#tagelohnPdfPreview.active{
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147482000!important;
+  display:block!important;
+  width:100vw!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0 0 calc(124px + env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;
+  overflow-y:scroll!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+}
+#tagelohnPdfPreview.active .pdfPreviewHeader{
+  position:sticky!important;top:0!important;z-index:10!important;
+}
+#tagelohnPdfPreview.active #tagelohnPdfPages,
+#tagelohnPdfPreview.active .pdfPreviewPage{
+  touch-action:pan-y!important;
+}
+#tagelohnPdfPreview.active .pdfPreviewCanvas{
+  pointer-events:none!important;touch-action:pan-y!important;
+}
+#tagelohnPdfPreview.active .tagelohnPdfPreviewFooter{
+  position:fixed!important;z-index:2147483500!important;
+}

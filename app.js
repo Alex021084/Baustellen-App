@@ -1805,6 +1805,9 @@ async function renderTagelohnPdfPages(blob){
       section.append(label,canvas);
       host.append(section);
     }
+    // Vorschau-eigener Scrollcontainer (iPad Safari) nach dem Rendern an den Anfang setzen.
+    const previewScreen=$('tagelohnPdfPreview');
+    if(previewScreen) previewScreen.scrollTop=0;
   }catch(error){
     console.error('PDF-Vorschau konnte nicht gerendert werden:',error);
     host.innerHTML='<p class="pdfPreviewError">Die Seitenvorschau konnte nicht vollständig geladen werden. Bitte „PDF vollständig öffnen“ verwenden.</p>';
