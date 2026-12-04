@@ -1771,7 +1771,21 @@ async function createPdf(options={}){
     cover(180,241,375,24);drawWrapped(page,normal,data.project||'',198,H-263,350,9.5,1,2);
     const rowTop=H-320,rowStep=20;
     data.employees.slice(0,12).forEach((e,i)=>{const y=rowTop-i*rowStep,hours=(parseHoursValue(e.hours)).toFixed(2).replace('.',',');if(hours!=='0,00')page.drawText(hours,{x:84,y,size:9.5,font:normal});if(e.service||e.activity)drawWrapped(page,normal,e.service||e.activity,145,y,92,9.2,1,2);if(e.name)page.drawText(e.name,{x:247,y,size:9.5,font:normal});if(e.start)page.drawText(e.start,{x:412,y,size:9.5,font:normal});if(e.end)page.drawText(e.end,{x:466,y,size:9.5,font:normal});if(Number(e.pause))page.drawText(String(e.pause),{x:517,y,size:9.5,font:normal})});
-    const contentTop=H-565;data.works.slice(0,12).forEach((v,i)=>drawWrapped(page,normal,'• '+v,54,contentTop-i*14,285,9.2,1,2));data.materials.slice(0,12).forEach((v,i)=>drawWrapped(page,normal,'• '+v,355,contentTop-i*14,195,9.2,1,2));
+    const contentTop=H-565;
+    data.works.slice(0,12).forEach((v,i)=>drawWrapped(page,normal,'• '+v,54,contentTop-i*14,285,9.2,1,2));
+
+    // Material / sonstige Leistungen: Menge und Einheit immer zuerst,
+    // danach rechts daneben die Materialbezeichnung. Maximal zehn Positionen.
+    const materialRows=(Array.isArray(data.materials)?data.materials:[]).slice(0,10);
+    materialRows.forEach((entry,i)=>{
+      const raw=String(entry??'').trim();
+      const match=raw.match(/^(.*?)\\s*[–—-]\\s*(\\d+(?:[.,]\\d+)?)\\s*([\\p{L}]+)?\\s*$/u);
+      const material=match?match[1].trim():raw;
+      const quantity=match?`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`:'';
+      const y=contentTop-i*14;
+      if(quantity) drawWrapped(page,normal,quantity,355,y,38,9.2,1,1);
+      drawWrapped(page,normal,material,398,y,152,9.2,1,2);
+    });
     if(data.signature&&data.signature.length>100){const sigPng=await pdf.embedPng(data.signature);page.drawImage(sigPng,{x:54,y:70,width:190,height:70,opacity:1})}
     const out=await pdf.save({useObjectStreams:false});
     if(fileHandle){
