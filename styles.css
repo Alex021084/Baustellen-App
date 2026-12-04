@@ -4151,3 +4151,9 @@ button, select, input, textarea, .tagelohnActivityChoice, .serviceChoiceButton{
   background:#f8fafc !important; border-color:#cbd5df !important;
   outline:none !important; box-shadow:none !important; transform:none !important;
 }
+
+
+/* Mehr Abstand zwischen den beiden Hauptauswahl-Kacheln */
+#tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnTypeChoices .serviceChoiceButton + .serviceChoiceButton{
+  margin-top:16px !important;
+}
