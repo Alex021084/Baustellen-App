@@ -3650,3 +3650,11 @@ body:has(#tagelohnPdfPreview.active) nav{
 .universalSelectTimeRow input{flex:1;min-width:0;min-height:50px;padding:10px 13px;border:1px solid #cbd5e1;border-radius:11px;background:#fff;color:#1f2937;font:inherit;font-size:19px;font-weight:650;box-sizing:border-box}
 .universalSelectTimeApply{min-height:50px;padding:0 16px;border:0;border-radius:11px;background:#f5a000;color:#17212d;font:inherit;font-weight:750;white-space:nowrap}
 .universalSelectTimeEntry small{display:block;margin-top:7px;color:#718096;font-size:12px}
+
+/* Eigener, gut bedienbarer Ziffernblock für die freie Uhrzeiteingabe */
+.universalSelectNumpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px auto 2px;max-width:440px}
+.universalSelectNumpad button{min-height:54px;border:1px solid #d6e0eb;border-radius:13px;background:linear-gradient(180deg,#fff 0%,#f1f5f9 100%);color:#1f2937;font:inherit;font-size:23px;font-weight:750;box-shadow:0 2px 0 #dce4ed;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.universalSelectNumpad button:active{transform:translateY(1px);background:#fff2d6;border-color:#f5a000;box-shadow:0 1px 0 #e7c98e}
+.universalSelectNumpad button.numpadUtility{background:#eaf0f6;color:#46566b;font-size:20px}
+.universalSelectTimeRow input{caret-color:transparent;text-align:center;letter-spacing:1px}
+@media(max-width:520px){.universalSelectNumpad{gap:7px}.universalSelectNumpad button{min-height:50px}}

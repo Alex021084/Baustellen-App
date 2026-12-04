@@ -2195,7 +2195,7 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
         <div class="universalSelectEyebrow">Auswahl</div>
         <h2 id="universalSelectTitle">Bitte auswählen</h2>
         <input class="universalSelectSearch" type="search" placeholder="Suchen…" aria-label="Auswahl durchsuchen">
-        <div class="universalSelectTimeEntry" hidden><label for="universalSelectTimeInput">Uhrzeit frei eingeben</label><div class="universalSelectTimeRow"><input id="universalSelectTimeInput" type="text" inputmode="numeric" pattern="[0-9:]*" autocomplete="off" placeholder="z. B. 7 oder 715"><button type="button" class="universalSelectTimeApply">Übernehmen</button></div><small>7 = 07:00 · 715 = 07:15</small></div>
+        <div class="universalSelectTimeEntry" hidden><label for="universalSelectTimeInput">Uhrzeit frei eingeben</label><div class="universalSelectTimeRow"><input id="universalSelectTimeInput" type="text" inputmode="none" autocomplete="off" placeholder="Uhrzeit eingeben" readonly aria-label="Eingegebene Uhrzeit"><button type="button" class="universalSelectTimeApply">Übernehmen</button></div><div class="universalSelectNumpad" role="group" aria-label="Ziffernblock"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" class="numpadUtility" data-key="clear">C</button><button type="button" data-key="0">0</button><button type="button" class="numpadUtility" data-key="backspace" aria-label="Letzte Ziffer löschen">⌫</button></div><small>Beispiele: 7 = 07:00 · 715 = 07:15 · 14:30 = 14:30</small></div>
         <div class="universalSelectOptions" role="listbox"></div>
         <div class="universalSelectFooter"><button type="button" class="universalSelectCancel">Abbrechen</button></div>
       </section>`;
@@ -2209,6 +2209,16 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
       overlay.querySelectorAll('.universalSelectOption').forEach(b => {
         b.hidden = !b.dataset.search.includes(q);
       });
+    });
+    const keypadInput = overlay.querySelector('#universalSelectTimeInput');
+    overlay.querySelector('.universalSelectNumpad').addEventListener('click', e => {
+      const key = e.target.closest('button[data-key]')?.dataset.key;
+      if(!key) return;
+      if(key === 'clear') keypadInput.value = '';
+      else if(key === 'backspace') keypadInput.value = keypadInput.value.slice(0,-1);
+      else if(key === ':' && !keypadInput.value.includes(':') && keypadInput.value.length) keypadInput.value += ':';
+      else if(/^\d$/.test(key) && keypadInput.value.length < 5) keypadInput.value += key;
+      keypadInput.dispatchEvent(new Event('input',{bubbles:true}));
     });
     document.addEventListener('keydown', e => {
       if(e.key === 'Escape' && overlay.classList.contains('open')) close();
@@ -2297,7 +2307,7 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
       list.append(empty);
     }
     modal.classList.add('open');
-    if(isTime) setTimeout(()=>timeInput.focus(),80); else if(!search.hidden) setTimeout(()=>search.focus(),50);
+    if(isTime) timeInput.blur(); else if(!search.hidden) setTimeout(()=>search.focus(),50);
   }
 
   // Capture before the browser opens its platform-specific native select menu.
