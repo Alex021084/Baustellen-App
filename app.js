@@ -2055,7 +2055,23 @@ async function createTagesberichtPdf(data){
 
     // Arbeiten links und Material rechts innerhalb der jeweiligen Spalten.
     data.works.slice(0,12).forEach((v,i)=>wrap(`• ${v}`,55.5,340.0-i*12.8,350,8.1,3));
-    data.materials.slice(0,12).forEach((v,i)=>wrap(`• ${v}`,435.0,340.0-i*12.8,158,8.1,3));
+
+    // Materialtabelle: Menge steht links, Materialbezeichnung direkt rechts daneben.
+    // Die vorhandenen Materialeinträge enden üblicherweise auf „– 24,5 m“ bzw. „– 5 Stk“.
+    // Maximal zehn Positionen passen in den vorgesehenen Bereich der PDF-Vorlage.
+    const materialRows=(Array.isArray(data.materials)?data.materials:[]).slice(0,10);
+    materialRows.forEach((entry,i)=>{
+      const raw=String(entry??'').trim();
+      const match=raw.match(/^(.*?)\s*[–—-]\s*(\d+(?:[.,]\d+)?)\s*([\p{L}]+)?\s*$/u);
+      let quantity='', material=raw;
+      if(match){
+        material=match[1].trim();
+        quantity=`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`;
+      }
+      const y=340.0-i*12.8;
+      text(quantity,435.0,y,7.6,normal,43);
+      text(material,480.0,y,7.4,normal,112);
+    });
 
     if(data.signature&&data.signature.length>100){
       const sig=await pdf.embedPng(data.signature);
