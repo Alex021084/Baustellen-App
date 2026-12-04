@@ -3552,3 +3552,24 @@ body:has(#tagelohnPdfPreview.active) nav{
 .tagelohnPdfPreviewScreen{
   padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
 }
+
+
+/* Schrittweiser Mitarbeiter-Dialog im Tagelohnnachweis */
+.tagelohnEmployeeWizardOverlay{display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.58);align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+.tagelohnEmployeeWizardOverlay.open{display:flex}
+.tagelohnEmployeeWizardDialog{position:relative;width:min(100%,560px);max-height:min(88dvh,820px);overflow:auto;background:#fff;border-radius:20px;padding:26px 22px 20px;box-shadow:0 20px 70px rgba(0,0,0,.28);box-sizing:border-box}
+.tagelohnEmployeeWizardDialog h2{margin:8px 42px 20px 0;font-size:23px}
+.tagelohnEmployeeWizardStep{font-size:13px;font-weight:700;color:#687789}
+.tagelohnEmployeeWizardClose{position:absolute;right:16px;top:14px;border:0;background:#f1f4f7;border-radius:50%;width:40px;height:40px;font-size:26px;line-height:1;color:#344054}
+.tagelohnEmployeeWizardDialog label{display:flex;flex-direction:column;gap:8px;font-weight:650;margin:12px 0}
+.tagelohnEmployeeWizardDialog select,.tagelohnEmployeeWizardDialog input[type="number"]{width:100%;min-height:54px;border:1px solid #cbd5df;border-radius:12px;padding:12px 14px;background:#f8fafc;color:#182330;font:inherit;box-sizing:border-box}
+.tagelohnEmployeeWizardActions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.tagelohnEmployeeWizardActions button{min-height:48px;padding:10px 20px}
+.tagelohnActivityChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tagelohnActivityChoice{min-height:58px;padding:12px;border:1px solid #cbd5df;border-radius:12px;background:#f8fafc;color:#182330;font:inherit;font-weight:650;text-align:left}
+.tagelohnActivityChoice:active{background:#e8f2ff;border-color:#8bbcf5}
+.tagelohnTimeMode{display:grid;gap:12px;margin:18px 0}
+.tagelohnTimeMode label{display:flex;flex-direction:row;align-items:center;gap:10px;padding:12px;border:1px solid #d5dde5;border-radius:12px;background:#f8fafc;margin:0}
+.tagelohnTimeFields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tagelohnTimeFields label:last-child{grid-column:1/-1}
+@media(max-width:520px){.tagelohnEmployeeWizardDialog{padding:24px 16px 16px}.tagelohnActivityChoices{grid-template-columns:1fr}.tagelohnEmployeeWizardActions{position:sticky;bottom:-16px;background:#fff;padding:12px 0 0}.tagelohnEmployeeWizardActions button{flex:1}}

@@ -950,7 +950,7 @@ function openServicePicker(kind,onChoose,onCancel,selected=''){
   if(!list.length){alert(isReport?'Bitte lege zuerst unter Verwaltung eine Funktion für den Tagesbericht an.':'Bitte lege zuerst unter Verwaltung eine Tagelohn-Leistung an.');onCancel?.();return;}
   modal.classList.add('open');
 }
-function addEmp(e={}){
+function renderEmployeeEntry(e={}){
   const selectedService=e.service||e.activity||'';
   const d=document.createElement('div'); d.className='employee';
   d.innerHTML=`<button type="button" class="del">Löschen</button><b>Mitarbeiter</b>
@@ -966,6 +966,97 @@ function addEmp(e={}){
   });
   ['start','end','pause'].forEach(c=>d.querySelector('.'+c).oninput=()=>calc(d));
   $('employees').append(d);
+}
+function addEmp(){
+  if(!employees.length){alert('Bitte lege zuerst unter Verwaltung mindestens einen Mitarbeiter an.');return;}
+  let modal=document.getElementById('tagelohnEmployeeWizard');
+  if(!modal){
+    modal=document.createElement('div');
+    modal.id='tagelohnEmployeeWizard';
+    modal.className='tagelohnEmployeeWizardOverlay';
+    modal.innerHTML=`<div class="tagelohnEmployeeWizardDialog" role="dialog" aria-modal="true" aria-labelledby="tagelohnEmployeeWizardTitle">
+      <button type="button" class="tagelohnEmployeeWizardClose" aria-label="Schließen">×</button>
+      <div class="tagelohnEmployeeWizardStep" id="tagelohnEmployeeWizardStep">Schritt 1 von 3</div>
+      <h2 id="tagelohnEmployeeWizardTitle">Mitarbeiter auswählen</h2>
+      <div id="tagelohnEmployeeWizardBody"></div>
+      <div class="tagelohnEmployeeWizardActions">
+        <button type="button" class="secondary" id="tagelohnEmployeeWizardCancel">Abbrechen</button>
+        <button type="button" class="primary" id="tagelohnEmployeeWizardNext">Weiter</button>
+      </div>
+    </div>`;
+    document.body.append(modal);
+  }
+  let stage=1, name='', service='', mode='time';
+  const body=modal.querySelector('#tagelohnEmployeeWizardBody');
+  const title=modal.querySelector('#tagelohnEmployeeWizardTitle');
+  const step=modal.querySelector('#tagelohnEmployeeWizardStep');
+  const next=modal.querySelector('#tagelohnEmployeeWizardNext');
+  const close=()=>modal.classList.remove('open');
+  const showStage3=()=>{
+    stage=3;step.textContent='Schritt 3 von 3';title.textContent='Arbeitszeit eintragen';
+    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(service)}</p>
+      <div class="tagelohnTimeMode">
+        <label><input type="radio" name="tagelohnTimeMode" value="time" checked> Uhrzeit eingeben</label>
+        <label><input type="radio" name="tagelohnTimeMode" value="hours"> Stunden direkt eingeben</label>
+      </div>
+      <div id="tagelohnTimeFields" class="tagelohnTimeFields">
+        <label>Arbeitsbeginn<select id="wizardEmployeeStart" class="timeSelect">${timeOptions('')}</select></label>
+        <label>Arbeitsende<select id="wizardEmployeeEnd" class="timeSelect">${timeOptions('')}</select></label>
+        <label>Pause<select id="wizardEmployeePause">${pauseOptions(0)}</select></label>
+      </div>
+      <div id="tagelohnDirectHours" style="display:none"><label>Gesamtstunden<input id="wizardEmployeeHours" type="number" min="0" max="24" step="0.25" inputmode="decimal" placeholder="z. B. 7,5"></label></div>`;
+    body.querySelectorAll('input[name="tagelohnTimeMode"]').forEach(r=>r.addEventListener('change',()=>{
+      mode=r.value;
+      body.querySelector('#tagelohnTimeFields').style.display=mode==='time'?'grid':'none';
+      body.querySelector('#tagelohnDirectHours').style.display=mode==='hours'?'block':'none';
+    }));
+    next.textContent='Mitarbeiter hinzufügen';
+  };
+  const cancel=()=>close();
+  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;
+  modal.querySelector('#tagelohnEmployeeWizardCancel').onclick=cancel;
+  modal.onclick=e=>{if(e.target===modal)cancel();};
+  next.onclick=()=>{
+    if(stage===1){
+      name=body.querySelector('#wizardEmployeeName')?.value||'';
+      if(!name){alert('Bitte einen Mitarbeiter auswählen.');return;}
+      stage=2;step.textContent='Schritt 2 von 3';title.textContent='Tätigkeit auswählen';
+      body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong></p><div class="tagelohnActivityChoices"></div>`;
+      const choices=body.querySelector('.tagelohnActivityChoices');
+      if(!services.length){alert('Bitte lege zuerst unter Verwaltung eine Leistung an.');stage=1;renderStage1();return;}
+      services.forEach(v=>{
+        const b=document.createElement('button');b.type='button';b.className='tagelohnActivityChoice';b.textContent=v;
+        b.onclick=()=>{service=v;showStage3();};choices.append(b);
+      });
+      next.textContent='Weiter';return;
+    }
+    if(stage===2){if(!service){alert('Bitte wähle eine Tätigkeit aus.');return;}showStage3();return;}
+    let start='',end='',pause=0,hours='';
+    if(mode==='time'){
+      start=body.querySelector('#wizardEmployeeStart').value;
+      end=body.querySelector('#wizardEmployeeEnd').value;
+      pause=Number(body.querySelector('#wizardEmployeePause').value||0);
+      if(!start||!end){alert('Bitte Arbeitsbeginn und Arbeitsende auswählen.');return;}
+      const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number);
+      const minutes=eh*60+em-sh*60-sm-pause;
+      if(minutes<0){alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');return;}
+      hours=(minutes/60).toFixed(2).replace('.',',');
+    }else{
+      const raw=body.querySelector('#wizardEmployeeHours').value.trim().replace(',','.');
+      const value=Number(raw);
+      if(!raw||!Number.isFinite(value)||value<=0||value>24){alert('Bitte eine gültige Stundenzahl zwischen 0 und 24 eingeben.');return;}
+      hours=value.toFixed(2).replace('.',',');
+    }
+    renderEmployeeEntry({name,service,start,end,pause,hours});
+    close();
+  };
+  function renderStage1(){
+    stage=1;step.textContent='Schritt 1 von 3';title.textContent='Mitarbeiter auswählen';
+    body.innerHTML=`<label>Mitarbeiter<select id="wizardEmployeeName">${employeeOptions('')}</select></label>`;
+    next.textContent='Weiter';
+  }
+  renderStage1();
+  modal.classList.add('open');
 }
 function parseHoursValue(value){
   const normalized=String(value??'').trim().replace(',','.');
