@@ -3674,3 +3674,65 @@ body:has(#tagelohnPdfPreview.active) nav{
 .materialUnitHint{color:#68788b;font-weight:650}.materialPickerAdd{width:100%;min-height:54px;border-radius:14px;font-weight:800}
 @media(max-width:520px){.materialPickerDialog .servicePickerButtons{grid-template-columns:1fr}.materialPickerDialog{padding:22px 16px}}
 .materialCategoryList{display:flex;flex-direction:column;gap:7px;margin-top:12px}.materialCategoryRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:12px;background:#f5f8fb;color:#263445;font-weight:700}.materialCategoryRow small{color:#718096;font-weight:600}.materialCategoryRow button{width:36px;height:36px;border:0;border-radius:10px;background:#fff0f0;color:#bd2525;font-size:22px}
+
+
+/* Professionelle Materialverwaltung */
+.materialManagerScreen .title{align-items:flex-start}
+.materialManagerScreen .title h2{margin-bottom:4px}
+.materialPageIntro{margin:0;color:#718096;font-size:15px;font-weight:550}
+.materialAdminPanel{padding:24px!important;margin-bottom:20px}
+.materialSectionHeading{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.materialSectionIcon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#fff4df;color:#d98a00;font-size:25px;font-weight:800;flex:none}
+.materialIconBlue{background:#eaf2ff;color:#3976c7}
+.materialSectionHeading h3{margin:0 0 4px;font-size:20px;color:#202b39}
+.materialSectionHeading p{margin:0;color:#718096;font-size:14px;line-height:1.4}
+.materialCategoryForm label,.materialCategorySelectWrap label,.materialCreateGrid label{display:block;color:#526174;font-size:14px;font-weight:750;margin-bottom:8px}
+.materialFormRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.materialFormRow input,.materialCreateGrid input{width:100%;min-width:0;box-sizing:border-box;min-height:54px;padding:0 16px;border:1px solid #d5dee8;border-radius:13px;background:#fbfcfe;font:inherit;font-size:16px;color:#263445}
+.materialFormRow button{min-height:54px;padding:0 20px;border-radius:13px;white-space:nowrap;font-weight:800}
+.materialSubheading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 11px}
+.materialSubheading h4{margin:0;color:#344256;font-size:15px;font-weight:800}
+.materialSubtle{font-size:12px;color:#8a97a8}
+.materialCategoryList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:0}
+.materialCategoryRow{min-height:68px;box-sizing:border-box;padding:10px 12px;border:1px solid #e3eaf1;border-radius:14px;background:#f8fafc}
+.materialCategoryName,.materialItemIdentity{display:flex;align-items:center;gap:11px;min-width:0}
+.materialCategoryName>span:last-child,.materialItemIdentity>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.materialCategoryName b{font-size:15px;overflow-wrap:anywhere}
+.materialCategoryName small{font-size:12px;color:#8290a1;font-weight:600}
+.materialCategoryGlyph,.materialItemGlyph{width:36px;height:36px;border-radius:11px;background:#fff1d8;color:#c9850b;display:grid;place-items:center;font-size:19px;flex:none}
+.materialCategoryRow button,.materialManagerRow .del{width:34px;height:34px;border-radius:10px;background:#fff1f0;color:#c43c36;font-size:20px;flex:none}
+.materialCategorySelectWrap{margin:0 0 16px}
+.materialCategorySelectWrap select{width:100%;min-height:54px;padding:0 15px;border:1px solid #d5dee8;border-radius:13px;background:#fbfcfe;color:#263445;font:inherit;font-size:16px;font-weight:700}
+.materialCreateBox{padding:18px;border:1px solid #e3eaf1;border-radius:16px;background:#f8fafc}
+.materialCreateBox .materialSubheading{margin:0 0 14px}
+.materialCreateGrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,1fr);gap:12px}
+.materialCreateGrid input{display:block;margin-top:7px;background:white}
+.materialSaveButton{width:100%;min-height:54px;margin-top:14px;border-radius:13px;font-weight:800}
+.materialListHeading{margin-top:24px}
+.materialManagerRow{padding:13px 4px;border-bottom:1px solid #edf1f5}
+.materialItemIdentity{gap:12px}
+.materialItemGlyph{background:#edf4ff;color:#3976c7}
+.materialItemIdentity b{color:#263445;font-size:15px}
+.materialItemIdentity small{font-size:13px;color:#8290a1}
+.materialEmptyState{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;padding:28px 16px;border:1px dashed #d8e1eb;border-radius:14px;background:#fafbfd;color:#526174}
+.materialEmptyState>span{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#edf3fa;color:#6682a4;font-size:22px}
+.materialEmptyState b{font-size:15px;color:#344256}
+.materialEmptyState small{font-size:13px;color:#8793a3}
+@media(max-width:600px){
+ .materialAdminPanel{padding:18px!important}
+ .materialFormRow{grid-template-columns:1fr}
+ .materialFormRow button{width:100%}
+ .materialCategoryList{grid-template-columns:1fr}
+ .materialCreateGrid{grid-template-columns:1fr}
+ .materialSubtle{display:none}
+}
+
+/* Materialauswahl: klare dreistufige Auswahl */
+.materialSelectionSummary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 16px}
+.materialSelectionSummary>div{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border:1px solid #dce4ed;border-radius:13px;background:#f6f9fc;min-width:0}
+.materialSelectionSummary small{font-size:12px;font-weight:750;color:#718096}
+.materialSelectionSummary b{font-size:16px;color:#202b39;overflow-wrap:anywhere}
+.materialQuantityLabel{display:flex;flex-direction:column;gap:9px;font-weight:800;color:#344256}
+.materialQuantityLabel input{width:100%;box-sizing:border-box;min-height:60px;padding:14px 16px;border:1.5px solid #d5dee8;border-radius:14px;background:#fff;font:inherit;font-size:24px;font-weight:750;color:#202b39}
+.materialQuantityLabel input:focus{outline:3px solid rgba(245,158,11,.2);border-color:#f59e0b}
+@media(max-width:520px){.materialSelectionSummary{grid-template-columns:1fr}}
