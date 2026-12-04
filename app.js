@@ -2238,9 +2238,11 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
     const list = modal.querySelector('.universalSelectOptions');
     const search = modal.querySelector('.universalSelectSearch');
     list.innerHTML = '';
-    const options = Array.from(select.options).filter(o => !o.disabled && String(o.value).trim() !== '');
     const isTime = select.classList.contains('timeSelect') || /^wizardEmployee(Start|End)$/.test(select.id);
+    // Bei Uhrzeitfeldern ausschließlich die freie Zifferneingabe anzeigen – keine Preset-Zeiten.
+    const options = isTime ? [] : Array.from(select.options).filter(o => !o.disabled && String(o.value).trim() !== '');
     const timeEntry = modal.querySelector('.universalSelectTimeEntry');
+    list.hidden = isTime;
     const timeInput = modal.querySelector('#universalSelectTimeInput');
     const timeApply = modal.querySelector('.universalSelectTimeApply');
     timeEntry.hidden = !isTime;
@@ -2288,7 +2290,7 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
       });
       list.append(button);
     });
-    if(!options.length){
+    if(!isTime && !options.length){
       const empty = document.createElement('p');
       empty.className = 'universalSelectEmpty';
       empty.textContent = 'Keine Auswahlmöglichkeiten vorhanden.';
