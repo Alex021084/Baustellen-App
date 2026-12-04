@@ -4115,3 +4115,15 @@ body:has(#tagelohnPdfPreview.active) nav{
 #hoursKeypad .hoursKeypadGrid button:active,
 #tagelohnGlobalNumpad .tagelohnNumpadKeys button:active{background:#e8f5ed !important;border-color:#16834b !important;}
 @media(max-height:520px){#hoursKeypad,#tagelohnGlobalNumpad{max-height:88dvh !important;padding:10px !important;}#hoursKeypad .hoursKeypadGrid button,#tagelohnGlobalNumpad .tagelohnNumpadKeys button{min-height:40px !important;height:40px !important;}}
+
+
+/* v61: aktueller Eingabewert direkt im zentrierten Ziffernblock sichtbar */
+#hoursKeypad .hoursKeypadDisplay,
+#tagelohnGlobalNumpad .tagelohnNumpadDisplay{
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  min-height:64px !important;margin:0 0 12px !important;padding:8px 14px !important;
+  border:2px solid #d5e0e8 !important;border-radius:14px !important;
+  background:#fff !important;color:#172334 !important;
+  font-size:32px !important;font-weight:800 !important;letter-spacing:1px !important;
+  font-variant-numeric:tabular-nums !important;overflow-wrap:anywhere !important;
+}

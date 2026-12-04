@@ -102,11 +102,14 @@ function ensureHoursKeypad(){
   panel.setAttribute('aria-label','Stunden eingeben');
   panel.innerHTML=`
     <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><button type="button" data-hours-key="done" aria-label="Stundeneingabe bestätigen">➜</button></div>
+    <div class="hoursKeypadDisplay" aria-live="polite">0</div>
     <div class="hoursKeypadGrid">
       ${['1','2','3','4','5','6','7','8','9',',','0','back'].map(k=>`<button type="button" data-hours-key="${k}">${k==='back'?'⌫':k}</button>`).join('')}
     </div>`;
   document.body.append(panel);
   panel.addEventListener('pointerdown',e=>e.preventDefault());
+  const display=panel.querySelector('.hoursKeypadDisplay');
+  const syncDisplay=()=>{display.textContent=activeHoursInput?.value||'0';};
   panel.addEventListener('click',e=>{
     const key=e.target.closest('[data-hours-key]')?.dataset.hoursKey;
     if(!key||!activeHoursInput)return;
@@ -121,6 +124,7 @@ function ensureHoursKeypad(){
     else if(key===',' ){ if(!value.includes(',')) value=value?value+',':'0,'; }
     else value+=key;
     activeHoursInput.value=value;
+    syncDisplay();
     activeHoursInput.dispatchEvent(new Event('input',{bubbles:true}));
     activeHoursInput.dispatchEvent(new Event('change',{bubbles:true}));
   });
@@ -129,7 +133,9 @@ document.addEventListener('focusin',e=>{
   if(!e.target.matches('.hours, #wizardEmployeeHours'))return;
   ensureHoursKeypad();
   activeHoursInput=e.target;
-  document.getElementById('hoursKeypad').classList.add('open');
+  const keypad=document.getElementById('hoursKeypad');
+  keypad.querySelector('.hoursKeypadDisplay').textContent=activeHoursInput.value||'0';
+  keypad.classList.add('open');
 });
 document.addEventListener('focusout',e=>{
   if(!e.target.matches('.hours, #wizardEmployeeHours'))return;
@@ -1133,11 +1139,13 @@ function openTagelohnMaterialPopup(){
     document.getElementById('tagelohnGlobalNumpad')?.remove();
     const panel=document.createElement('div');panel.id='tagelohnGlobalNumpad';panel.className='tagelohnNumpad tagelohnGlobalNumpad';
     panel.setAttribute('role','group');panel.setAttribute('aria-label',isDn?'Nennweite eingeben':'Materialmenge eingeben');
-    panel.innerHTML=`<div class="tagelohnNumpadHead"><strong>${isDn?'Nennweite':'Menge eingeben'}</strong><button type="button" class="tagelohnNumpadConfirm" aria-label="Eingabe bestätigen">➜</button></div><div class="tagelohnNumpadKeys">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-key="${k}">${k}</button>`).join('')}</div>`;
+    panel.innerHTML=`<div class="tagelohnNumpadHead"><strong>${isDn?'Nennweite':'Menge eingeben'}</strong><button type="button" class="tagelohnNumpadConfirm" aria-label="Eingabe bestätigen">➜</button></div><div class="tagelohnNumpadDisplay" aria-live="polite">${input.value||'0'}</div><div class="tagelohnNumpadKeys">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-key="${k}">${k}</button>`).join('')}</div>`;
     panel.classList.add('open');
     document.body.append(panel);
     panel.addEventListener('pointerdown',e=>e.preventDefault());
-    panel.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.key;if(k==='⌫')input.value=input.value.slice(0,-1);else if(k===','){if(!isDn&&!input.value.includes(','))input.value+=(input.value?'': '0')+',';}else if(/^\d$/.test(k))input.value+=k;});
+    const display=panel.querySelector('.tagelohnNumpadDisplay');
+    const syncDisplay=()=>{display.textContent=input.value||'0';};
+    panel.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.key;if(k==='⌫')input.value=input.value.slice(0,-1);else if(k===','){if(!isDn&&!input.value.includes(','))input.value+=(input.value?'': '0')+',';}else if(/^\d$/.test(k))input.value+=k;syncDisplay();});
     panel.querySelector('.tagelohnNumpadConfirm').onclick=()=>{panel.remove();activeQty=null;if(isDn){const v=input.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;showMaterials();}}else input.dispatchEvent(new Event('input',{bubbles:true}));};
   };
   const showMaterials=()=>{stage='materials';step.textContent='Schritt 4 · Artikel und Mengen';title.textContent=category.name+(diameter?' · '+diameter:'');search.value='';search.placeholder='Artikel suchen…';search.style.display='';back.style.display='inline-flex';body.innerHTML='';if(!(category.items||[]).length){body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien hinterlegt.</p>';return;}
