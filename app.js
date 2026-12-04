@@ -1170,49 +1170,70 @@ function openTagelohnMaterialPopup(){
   modal.classList.add('open');showType();
 }
 
-function item(id,v=''){
-  const d=document.createElement('div');
-  d.className='item';
-  // Kein wiederverwendeter Feldname: Safari darf keinen alten Eintrag
-  // automatisch in eine neu hinzugefügte Zeile einsetzen.
-  const input=document.createElement('input');
-  input.type='text';
-  input.value=String(v??'');
-  input.autocomplete='off';
-  input.setAttribute('autocapitalize','sentences');
-  input.setAttribute('spellcheck','false');
-  input.setAttribute('data-form-type','other');
-  input.placeholder='Eintrag eingeben…';
-  input.setAttribute('aria-label','Eintrag eingeben');
-  // Long-Press-Sortierung für iPad/Safari über native Touch-Events.
-  let pressTimer=null, dragging=false, touchId=null, touchStartY=0, mouseStartY=0, mouseDown=false;
-  const clearPress=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}};
-  const moveRow=(clientY)=>{
-    const parent=d.parentElement;if(!parent)return;
-    const siblings=[...parent.querySelectorAll(':scope > .item')].filter(x=>x!==d);
-    let target=null;
-    for(const sibling of siblings){const r=sibling.getBoundingClientRect();if(clientY<r.top+r.height/2){target=sibling;break;}}
-    if(target)parent.insertBefore(d,target);else parent.appendChild(d);
+function openItemEditor(input, kind){
+  const original=String(input.value||'');
+  const overlay=document.createElement('div');overlay.className='itemEditOverlay';
+  const modal=document.createElement('div');modal.className='itemEditModal';
+  const title=kind==='materials'?'Material bearbeiten':'Arbeit bearbeiten';
+  let name=original,qty='',unit='',dn='';
+  if(kind==='materials'){
+    const amountMatch=original.match(/\s+[–-]\s*([\d.,]+)\s*([^\s]+)\s*$/);
+    if(amountMatch){qty=amountMatch[1];unit=amountMatch[2];name=original.slice(0,amountMatch.index).trim();}
+    const dnMatch=name.match(/\s*[·•]\s*DN\s*([\d.,]+)/i);
+    if(dnMatch){dn=dnMatch[1];name=name.slice(0,dnMatch.index).trim();}
+  }
+  const safe=(v)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  modal.innerHTML=`<div class="itemEditHead"><h3>${title}</h3><button type="button" class="itemEditClose" aria-label="Schließen">×</button></div>
+    <label>Bezeichnung<input class="itemEditName" type="text" value="${safe(name)}" autocomplete="off"></label>
+    ${kind==='materials'?`<div class="itemEditGrid">${dn!==''?`<label>Größe / DN<input class="itemEditDn" type="text" inputmode="decimal" value="${safe(dn)}" placeholder="z. B. 110"></label>`:''}<label>Menge<input class="itemEditQty" type="text" inputmode="decimal" value="${safe(qty)}" placeholder="Menge"></label><label>Einheit<input class="itemEditUnit" type="text" value="${safe(unit)}" placeholder="z. B. Stk, m, cbm"></label></div>`:''}
+    <div class="itemEditActions"><button type="button" class="secondary itemEditCancel">Abbrechen</button><button type="button" class="primary itemEditSave">Speichern</button></div>`;
+  overlay.append(modal);document.body.append(overlay);
+  const close=()=>overlay.remove();
+  modal.querySelector('.itemEditClose').onclick=close;modal.querySelector('.itemEditCancel').onclick=close;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+  modal.querySelector('.itemEditSave').onclick=()=>{
+    const newName=modal.querySelector('.itemEditName').value.trim();
+    if(!newName){alert('Bitte eine Bezeichnung eingeben.');return;}
+    if(kind==='materials'){
+      const q=modal.querySelector('.itemEditQty').value.trim().replace(',','.');
+      const u=modal.querySelector('.itemEditUnit').value.trim();
+      if(!q||!Number.isFinite(Number(q))||Number(q)<=0){alert('Bitte eine gültige Menge eingeben.');return;}
+      if(!u){alert('Bitte eine Einheit eingeben.');return;}
+      const dnInput=modal.querySelector('.itemEditDn');
+      const size=dnInput?dnInput.value.trim().replace(/^DN\s*/i,''):'';
+      input.value=`${newName}${dnInput&&size?' · DN '+size:''} – ${String(Number(q)).replace('.',',')} ${u}`;
+    }else input.value=newName;
+    input.dispatchEvent(new Event('change',{bubbles:true}));close();
   };
+  modal.querySelector('.itemEditName')?.focus();
+}
+
+function item(id,v=''){
+  const d=document.createElement('div');d.className='item';
+  const input=document.createElement('input');input.type='text';input.value=String(v??'');input.readOnly=!!v;
+  input.autocomplete='off';input.setAttribute('autocapitalize','sentences');input.setAttribute('spellcheck','false');
+  input.setAttribute('data-form-type','other');input.placeholder='Eintrag eingeben…';input.setAttribute('aria-label','Eintrag');
+  input.setAttribute('aria-readonly','true');input.tabIndex=-1;
+  const edit=document.createElement('button');edit.type='button';edit.className='editItem';edit.textContent='✎';edit.setAttribute('aria-label','Eintrag bearbeiten');edit.title='Bearbeiten';
+  const del=document.createElement('button');del.type='button';del.className='del';del.textContent='×';del.setAttribute('aria-label','Eintrag löschen');
+  edit.onclick=()=>openItemEditor(input,id);edit.style.display=v?'inline-flex':'none';
+  input.addEventListener('blur',()=>{if(input.value.trim()){input.readOnly=true;edit.style.display='inline-flex';}});
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')input.blur();});
+  // Long-Press-Sortierung: Zeile bleibt nicht editierbar, dadurch keine Tastatur/Textauswahl.
+  let pressTimer=null,dragging=false,touchId=null,touchStartY=0,mouseStartY=0,mouseDown=false;
+  const clearPress=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}};
+  const moveRow=(clientY)=>{const parent=d.parentElement;if(!parent)return;const siblings=[...parent.querySelectorAll(':scope > .item')].filter(x=>x!==d);let target=null;for(const sibling of siblings){const r=sibling.getBoundingClientRect();if(clientY<r.top+r.height/2){target=sibling;break;}}if(target)parent.insertBefore(d,target);else parent.appendChild(d);};
   const beginDrag=()=>{dragging=true;d.classList.add('itemDragging');document.body.classList.add('itemSortActive');if(navigator.vibrate)navigator.vibrate(22);};
   const finishDrag=()=>{clearPress();if(dragging){d.classList.remove('itemDragging');document.body.classList.remove('itemSortActive');}dragging=false;touchId=null;mouseDown=false;};
-  d.addEventListener('touchstart',e=>{
-    if(e.touches.length!==1||e.target.closest('button'))return;
-    const t=e.touches[0];touchId=t.identifier;touchStartY=t.clientY;clearPress();pressTimer=setTimeout(beginDrag,420);
-  },{passive:true});
-  d.addEventListener('touchmove',e=>{
-    if(touchId===null)return;const t=[...e.touches].find(x=>x.identifier===touchId);if(!t)return;
-    if(!dragging&&Math.abs(t.clientY-touchStartY)>12){clearPress();touchId=null;return;}
-    if(dragging){e.preventDefault();moveRow(t.clientY);}
-  },{passive:false});
+  d.addEventListener('contextmenu',e=>e.preventDefault());
+  d.addEventListener('selectstart',e=>{if(input.readOnly)e.preventDefault();});
+  d.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('button'))return;const t=e.touches[0];touchId=t.identifier;touchStartY=t.clientY;clearPress();pressTimer=setTimeout(beginDrag,420);},{passive:true});
+  d.addEventListener('touchmove',e=>{if(touchId===null)return;const t=[...e.touches].find(x=>x.identifier===touchId);if(!t)return;if(!dragging&&Math.abs(t.clientY-touchStartY)>12){clearPress();touchId=null;return;}if(dragging){e.preventDefault();moveRow(t.clientY);}},{passive:false});
   d.addEventListener('touchend',finishDrag,{passive:true});d.addEventListener('touchcancel',finishDrag,{passive:true});
   d.addEventListener('mousedown',e=>{if(e.button!==0||e.target.closest('button'))return;mouseDown=true;mouseStartY=e.clientY;clearPress();pressTimer=setTimeout(beginDrag,420);});
   document.addEventListener('mousemove',e=>{if(!mouseDown)return;if(!dragging&&Math.abs(e.clientY-mouseStartY)>12){clearPress();return;}if(dragging)moveRow(e.clientY);});
   document.addEventListener('mouseup',()=>{if(mouseDown)finishDrag();});
-  del.onclick=()=>d.remove();
-  d.append(input,del);
-  $(id).append(d);
-  if(!v) input.value='';
+  del.onclick=()=>d.remove();d.append(input,edit,del);$(id).append(d);if(!v)input.value='';
 }
 
 var c=$('sig'),ctx=c.getContext('2d'),down=false;

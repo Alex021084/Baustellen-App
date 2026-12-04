@@ -4209,3 +4209,23 @@ button, select, input, textarea, .tagelohnActivityChoice, .serviceChoiceButton{
   #tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnCategoryChoices{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
   .tagelohnEmployeeChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 }
+
+/* Einträge sind schreibgeschützt; Änderungen erfolgen über das Stift-Popup. */
+#works .item input,#materials .item input{-webkit-user-select:none!important;user-select:none!important;caret-color:transparent;cursor:default;}
+#works .item,#materials .item{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none;}
+#works .item .editItem,#materials .item .editItem{width:42px;height:49px;flex:0 0 42px;border:0;border-radius:9px;background:#eef5ff;color:#1769c2;font-size:22px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;}
+#works .item .del,#materials .item .del{width:42px;height:49px;flex:0 0 42px;float:none;font-size:21px;display:inline-flex;align-items:center;justify-content:center;}
+.itemEditOverlay{position:fixed;inset:0;z-index:10000;background:rgba(20,29,44,.48);display:flex;align-items:center;justify-content:center;padding:18px;}
+.itemEditModal{width:min(100%,520px);background:#fff;border-radius:20px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.24);}
+.itemEditHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.itemEditHead h3{margin:0;font-size:21px;color:#182235;}
+.itemEditClose{border:0;border-radius:50%;width:38px;height:38px;background:#eef2f7;color:#344054;font-size:26px;line-height:1;}
+.itemEditModal label{display:block;margin:12px 0;color:#586579;font-size:14px;font-weight:600;}
+.itemEditModal input{width:100%;margin-top:6px;padding:13px;border:1px solid #cfd8e3;border-radius:11px;background:#f8fafc;font-size:17px;color:#202b3b;}
+.itemEditGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.itemEditActions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+.itemEditActions button{min-width:112px;padding:12px 16px;border:0;border-radius:11px;font-size:16px;font-weight:700;}
+.itemEditActions .secondary{background:#edf0f4;color:#344054;}
+.itemEditActions .primary{background:#f5a400;color:#182235;}
+@media(max-width:480px){.itemEditGrid{grid-template-columns:1fr 1fr}.itemEditModal{padding:18px}}
+#works .item button.editItem:not(.del),#materials .item button.editItem:not(.del){display:inline-flex!important;}
