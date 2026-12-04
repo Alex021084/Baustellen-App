@@ -1077,6 +1077,41 @@ function parseHoursValue(value){
   return Number.isFinite(number)?number:0;
 }
 function calc(d){const s=d.querySelector('.start')?.value,e=d.querySelector('.end')?.value,p=+(d.querySelector('.pause')?.value||0),hours=d.querySelector('.hours');if(s&&e&&hours){const a=s.split(':').map(Number),b=e.split(':').map(Number),m=b[0]*60+b[1]-a[0]*60-a[1]-p;if(m>=0)hours.value=(m/60).toFixed(2).replace('.',',');}}
+function openTagelohnMaterialPopup(existingName='',existingQty='1',existingUnit='Stk'){
+  let modal=$('tagelohnMaterialEntryPopup');
+  if(!modal){
+    modal=document.createElement('div');modal.id='tagelohnMaterialEntryPopup';modal.className='servicePickerOverlay';
+    modal.innerHTML=`<div class="servicePickerDialog tagelohnMaterialDialog" role="dialog" aria-modal="true" aria-labelledby="tagelohnMaterialPopupTitle">
+      <button type="button" class="servicePickerClose" aria-label="Schließen">×</button>
+      <div class="materialPickerStep">Material hinzufügen</div><h2 id="tagelohnMaterialPopupTitle">Neues Material</h2>
+      <label class="tagelohnMaterialField">Materialname<input id="tagelohnMaterialName" type="text" placeholder="z. B. Bogen 15 Grad" autocomplete="off" autocapitalize="sentences"></label>
+      <label class="tagelohnMaterialField">Menge<input id="tagelohnMaterialQuantity" type="text" inputmode="decimal" placeholder="z. B. 2" value="1" autocomplete="off"></label>
+      <div class="tagelohnMaterialUnitLabel">Einheit auswählen</div><div class="tagelohnMaterialUnits" role="group" aria-label="Materialeinheit">
+        ${['Stk','m','lfm','qm','cbm','Sack'].map(unit=>`<button type="button" class="tagelohnMaterialUnit" data-unit="${unit}">${unit}</button>`).join('')}
+      </div>
+      <div class="tagelohnMaterialPopupActions"><button type="button" id="tagelohnMaterialCancel" class="secondary">Abbrechen</button><button type="button" id="tagelohnMaterialSave" class="primary">Material übernehmen</button></div>
+    </div>`;
+    document.body.append(modal);
+  }
+  const name=modal.querySelector('#tagelohnMaterialName'),qty=modal.querySelector('#tagelohnMaterialQuantity');
+  let selectedUnit=existingUnit||'Stk';
+  const setUnit=unit=>{selectedUnit=unit;modal.querySelectorAll('.tagelohnMaterialUnit').forEach(b=>b.classList.toggle('selected',b.dataset.unit===unit));};
+  const close=()=>modal.classList.remove('open');
+  name.value=existingName;qty.value=existingQty||'1';setUnit(selectedUnit);
+  modal.querySelectorAll('.tagelohnMaterialUnit').forEach(b=>b.onclick=()=>setUnit(b.dataset.unit));
+  modal.querySelector('.servicePickerClose').onclick=close;
+  modal.querySelector('#tagelohnMaterialCancel').onclick=close;
+  modal.onclick=e=>{if(e.target===modal)close();};
+  modal.querySelector('#tagelohnMaterialSave').onclick=()=>{
+    const material=name.value.trim(),amount=qty.value.trim().replace(',','.');
+    if(!material){alert('Bitte einen Materialnamen eingeben.');name.focus();return;}
+    if(!amount||!Number.isFinite(Number(amount))||Number(amount)<=0){alert('Bitte eine gültige Menge eingeben.');qty.focus();return;}
+    const formatted=String(Number(amount)).replace('.',',');
+    item('materials',`${material} – ${formatted} ${selectedUnit}`);close();
+  };
+  modal.classList.add('open');setTimeout(()=>name.focus(),50);
+}
+
 function item(id,v=''){
   const d=document.createElement('div');
   d.className='item';
@@ -2035,7 +2070,7 @@ $('backToStartFromTagelohn')?.addEventListener('click',()=>show('home'));
 $('backToStartFromTagesbericht')?.addEventListener('click',()=>show('home'));
 initTagesbericht();
 initReportSignature();
-$('addEmp').onclick=()=>addEmp();$('addWork').onclick=()=>item('works');$('addMat').onclick=()=>item('materials');
+$('addEmp').onclick=()=>addEmp();$('addWork').onclick=()=>item('works');$('addMat').onclick=()=>openTagelohnMaterialPopup();
 $('homeBtn').onclick=()=>{if(archiveSelectedProject){archiveSelectedProject=null;render();return;}if(archiveSelectedContractor){archiveSelectedContractor=null;render();return;}show('tagelohnHome')};$('homeFromCustomers').onclick=()=>show(customersReturnScreen);
 $('manageCustomers').onclick=openCustomers;$('addCustomer').onclick=addCustomer;$('contractorSelect').onchange=customerChanged;$('projectSelect').onchange=projectChanged;
 $('customersBtn')?.addEventListener('click',openCustomers);
