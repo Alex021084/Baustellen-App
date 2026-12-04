@@ -1768,7 +1768,13 @@ function pdfFilename(data){
   return `${customer} - TL ${date} - ${project}.pdf`;
 }
 
-let tagelohnPreviewBlob=null, tagelohnPreviewUrl=null, tagelohnPreviewFilename='';
+let tagelohnPreviewBlob=null, tagelohnPreviewUrl=null, tagelohnPreviewFilename='', tagelohnPreviewPageCount=1;
+const openTagelohnPdfFull=$('openTagelohnPdfFull');
+if(openTagelohnPdfFull)openTagelohnPdfFull.onclick=()=>{
+  if(!tagelohnPreviewUrl)return;
+  const opened=window.open(tagelohnPreviewUrl,'_blank','noopener');
+  if(!opened)alert('Bitte Pop-ups für diese App erlauben, damit die vollständige PDF geöffnet werden kann.');
+};
 async function createPdf(options={}){
   const data=collect();
   syncCustomerEmail(data);
@@ -1885,6 +1891,10 @@ async function createPdf(options={}){
       const sigPng=await pdf.embedPng(data.signature);
       page.drawImage(sigPng,{x:54,y:70,width:190,height:70,opacity:1});
     }
+    const expectedPdfPages=1+(materialRows.length>10?Math.ceil(materialRows.length/32):0);
+    if(pdf.getPageCount()!==expectedPdfPages){
+      throw new Error(`PDF unvollständig: Erwartet wurden ${expectedPdfPages} Seiten, erstellt wurden ${pdf.getPageCount()}.`);
+    }
     const out=await pdf.save({useObjectStreams:false});
     if(fileHandle){
       const writable=await fileHandle.createWritable();
@@ -1896,6 +1906,11 @@ async function createPdf(options={}){
       if(options.preview){
         tagelohnPreviewBlob=blob;
         tagelohnPreviewFilename=filename;
+        tagelohnPreviewPageCount=pdf.getPageCount();
+        const pageCountLabel=$('tagelohnPdfPageCount');
+        if(pageCountLabel)pageCountLabel.textContent=`${tagelohnPreviewPageCount} ${tagelohnPreviewPageCount===1?'Seite':'Seiten'} insgesamt`;
+        const openFullButton=$('openTagelohnPdfFull');
+        if(openFullButton)openFullButton.hidden=false;
         if(tagelohnPreviewUrl)URL.revokeObjectURL(tagelohnPreviewUrl);
         tagelohnPreviewUrl=URL.createObjectURL(blob);
         const frame=$('tagelohnPdfFrame');
