@@ -4229,3 +4229,19 @@ button, select, input, textarea, .tagelohnActivityChoice, .serviceChoiceButton{
 .itemEditActions .primary{background:#f5a400;color:#182235;}
 @media(max-width:480px){.itemEditGrid{grid-template-columns:1fr 1fr}.itemEditModal{padding:18px}}
 #works .item button.editItem:not(.del),#materials .item button.editItem:not(.del){display:inline-flex!important;}
+
+
+/* v71: Materialkategorien im 2x2-Raster immer exakt gleich hoch und kompakter */
+#tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnCategoryChoices{
+  grid-auto-rows:80px!important;
+  align-items:stretch!important;
+}
+#tagelohnMaterialEntryPopup #tagelohnMaterialBody.tagelohnCategoryChoices>.serviceChoiceButton{
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:80px!important;
+  min-height:80px!important;
+  max-height:80px!important;
+  padding:8px 10px!important;
+  margin:0!important;
+}
