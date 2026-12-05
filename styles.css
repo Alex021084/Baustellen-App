@@ -4864,3 +4864,31 @@ button[class*="Tile"] {
 .materialManagerRow .del{width:30px;height:30px;border-radius:8px;font-size:18px}
 .materialRowDragging{position:relative;z-index:5;background:#fff8e8;border-radius:9px;box-shadow:0 5px 16px rgba(24,38,58,.16);outline:2px solid #e6a11a;opacity:.98;cursor:grabbing}
 .materialRowDragging,.materialRowDragging *{user-select:none!important;-webkit-user-select:none!important}
+
+/* Material-Stammdaten: kompakte Kacheln in zwei Spalten */
+#materialManagerList{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  align-items:stretch;
+}
+#materialManagerList .materialManagerRow{
+  min-width:0;
+  min-height:66px;
+  padding:9px 10px;
+  border:1px solid #e3eaf1;
+  border-radius:11px;
+  background:#f8fafc;
+  gap:7px;
+}
+#materialManagerList .materialItemIdentity{min-width:0;overflow-wrap:anywhere}
+#materialManagerList .materialItemIdentity b{font-size:14px;line-height:1.2}
+#materialManagerList .materialItemIdentity small{font-size:11px;line-height:1.2}
+#materialManagerList .materialManagerRow .del{width:28px;height:28px;flex:none;font-size:17px}
+#materialManagerList .materialEmptyState{grid-column:1/-1}
+#materialManagerList .materialRowDragging{background:#fff8e8;outline:2px solid #e6a11a}
+@media(max-width:420px){
+  #materialManagerList{gap:6px}
+  #materialManagerList .materialManagerRow{padding:8px 7px;min-height:60px}
+  #materialManagerList .materialManagerRow .del{width:25px;height:25px}
+}

@@ -586,10 +586,13 @@ function renderMaterialManager(){
 function attachMaterialLongPressSort(row,cat,list){
   let timer=null,dragging=false,startY=0,touchId=null,mouseDown=false;
   const clear=()=>{if(timer){clearTimeout(timer);timer=null;}};
-  const move=(y)=>{
+  const move=(x,y)=>{
     const rows=[...list.querySelectorAll(':scope > .materialManagerRow')].filter(x=>x!==row);
     let target=null;
-    for(const sibling of rows){const r=sibling.getBoundingClientRect();if(y<r.top+r.height/2){target=sibling;break;}}
+    for(const sibling of rows){
+      const r=sibling.getBoundingClientRect(),cy=r.top+r.height/2,cx=r.left+r.width/2;
+      if(y<cy-2||(Math.abs(y-cy)<=Math.max(8,r.height/2)&&x<cx)){target=sibling;break;}
+    }
     if(target)list.insertBefore(row,target);else list.appendChild(row);
   };
   const begin=()=>{dragging=true;row.classList.add('materialRowDragging');document.body.classList.add('itemSortActive');if(navigator.vibrate)navigator.vibrate(22);};
@@ -611,11 +614,11 @@ function attachMaterialLongPressSort(row,cat,list){
   row.addEventListener('touchmove',e=>{
     if(touchId===null)return;const t=[...e.touches].find(x=>x.identifier===touchId);if(!t)return;
     if(!dragging&&Math.abs(t.clientY-startY)>12){clear();touchId=null;return;}
-    if(dragging){e.preventDefault();move(t.clientY);}
+    if(dragging){e.preventDefault();move(t.clientX,t.clientY);}
   },{passive:false});
   row.addEventListener('touchend',finish,{passive:true});row.addEventListener('touchcancel',finish,{passive:true});
   row.addEventListener('mousedown',e=>{if(e.button!==0||e.target.closest('button'))return;mouseDown=true;startY=e.clientY;clear();timer=setTimeout(begin,450);});
-  const mouseMove=e=>{if(!mouseDown)return;if(!dragging&&Math.abs(e.clientY-startY)>12){clear();return;}if(dragging)move(e.clientY);};
+  const mouseMove=e=>{if(!mouseDown)return;if(!dragging&&Math.abs(e.clientY-startY)>12){clear();return;}if(dragging)move(e.clientX,e.clientY);};
   const mouseUp=()=>{if(mouseDown)finish();};
   document.addEventListener('mousemove',mouseMove);document.addEventListener('mouseup',mouseUp);
 }
