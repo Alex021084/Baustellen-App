@@ -66,6 +66,7 @@
     <div class="weatherValue"><span class="weatherIcon" aria-hidden="true">🌧️</span><span class="weatherLabel">Niederschlag</span><b id="reportPrecipitation">—</b></div>
   </div>
   <div id="reportWeatherStatus" class="weatherStatus"></div>
+  <div id="weatherLocationNotice" class="weatherLocationNotice" hidden><span class="weatherLocationAlert">!</span><div class="weatherLocationCopy"><strong>Standortfreigabe deaktiviert</strong><p>Für die Wetterdaten ist der Standortzugriff gesperrt. Du kannst die Freigabe in den Einstellungen wieder aktivieren.</p><button id="weatherLocationHelpButton" type="button">Einstellungen &amp; Hilfe</button></div></div>
   <div class="weatherSource">Wetterdaten: Open-Meteo · Standort über Handy</div>
   <button id="reportNext" class="primary reportNextButton">Weiter</button>
 </div>
@@ -266,10 +267,11 @@
 <div id="list"></div>
 </section>
 </main>
+<div id="weatherLocationHelp" class="weatherHelpOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="weatherHelpTitle"><div class="weatherHelpDialog"><div class="weatherHelpMark">!</div><h2 id="weatherHelpTitle">Standort für Wetterdaten erlauben</h2><p>Da die Freigabe zuvor abgelehnt wurde, muss sie direkt in den Geräteeinstellungen geändert werden.</p><ol><li>Öffne auf dem iPhone <strong>Einstellungen</strong>.</li><li>Gehe zu <strong>Apps → Safari → Standort</strong>.</li><li>Wähle <strong>Fragen</strong> oder <strong>Erlauben</strong>. Prüfe bei Bedarf auch die Website-Einstellungen in Safari.</li><li>Kehre zur Baustellen-App zurück und lade den Tagesbericht erneut.</li></ol><p class="weatherHelpNote">Hinweis: Als Website kann die App die iOS-Einstellungen nicht zuverlässig direkt öffnen. Diese Anleitung führt dich zum richtigen Menü.</p><div class="weatherHelpActions"><button id="weatherHelpClose" type="button">Alles klar</button></div></div></div>
 <nav id="appNav">
   <button id="navStart" type="button">⌂<small>Startseite</small></button>
   <button id="navBack" type="button">‹<small>Zurück</small></button>
 </nav>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="app.js?v=custom-notice-v90"></script></body></html>
+<script src="app.js?v=weather-settings-help-v93"></script></body></html>

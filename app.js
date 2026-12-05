@@ -351,6 +351,7 @@ function renderReportProjectSelect(selectedProject='') {
   loadReportWeather();
 }
 function initTagesbericht(){
+  initWeatherLocationHelp();
   const d=$('reportDate');
   const display=$('reportDateDisplay');
   if(d){
@@ -372,6 +373,16 @@ function setReportWeather(temp='—', precipitation='—', status=''){
   if(p)p.textContent=precipitation;
   if(s)s.textContent=status;
 }
+function setWeatherLocationDenied(show){
+  const notice=$('weatherLocationNotice');
+  if(notice)notice.hidden=!show;
+}
+function initWeatherLocationHelp(){
+  const overlay=$('weatherLocationHelp');
+  $('weatherLocationHelpButton')?.addEventListener('click',()=>{if(overlay)overlay.hidden=false;});
+  $('weatherHelpClose')?.addEventListener('click',()=>{if(overlay)overlay.hidden=true;});
+  overlay?.addEventListener('click',e=>{if(e.target===overlay)overlay.hidden=true;});
+}
 function normalizeAddress(address){
   return String(address||'').replaceAll('\n',' ').replace(/\s+/g,' ').trim();
 }
@@ -382,7 +393,7 @@ async function getCurrentDeviceLocation(){
       pos=>resolve({latitude:pos.coords.latitude,longitude:pos.coords.longitude}),
       err=>{
         const msg=err?.code===1?'Standortfreigabe wurde nicht erlaubt.':err?.code===2?'Standort konnte nicht ermittelt werden.':'Standortabfrage ist fehlgeschlagen.';
-        reject(new Error(msg));
+        const error=new Error(msg); error.code=err?.code; reject(error);
       },
       {enableHighAccuracy:true,timeout:12000,maximumAge:300000}
     );
@@ -438,12 +449,15 @@ async function loadReportWeather(){
   const customerId=$('reportCustomerSelect')?.value;
   if(!date||!customerId){setReportWeather('—','—','');return;}
   setReportWeather('…','…','Standort des Handys wird ermittelt …');
+  setWeatherLocationDenied(false);
   try{
     let geo=null;
     let locationLabel='Handy-Standort';
     try{
       geo=await getCurrentDeviceLocation();
+      setWeatherLocationDenied(false);
     }catch(locationErr){
+      if(locationErr?.code===1)setWeatherLocationDenied(true);
       const customer=customers.find(c=>c.id===customerId);
       if(customer?.address){
         setReportWeather('…','…','Handy-Standort nicht verfügbar – Anschrift wird versucht …');

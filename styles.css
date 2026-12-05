@@ -4836,3 +4836,13 @@ button[class*="Tile"] {
     font-size: 16px !important;
   }
 }
+
+/* v93: Eigener, gut sichtbarer Hinweis bei verweigerter Standortfreigabe */
+.weatherLocationNotice{display:flex;align-items:flex-start;gap:12px;margin:12px 0 4px;padding:13px 14px;border:1px solid #efb4b4;border-radius:14px;background:#fff5f5;color:#7f1d1d}
+.weatherLocationNotice[hidden],.weatherHelpOverlay[hidden]{display:none!important}
+.weatherLocationAlert,.weatherHelpMark{flex:0 0 28px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#c62828;color:#fff;font-size:20px;font-weight:900;line-height:1}
+.weatherLocationCopy{min-width:0;flex:1}.weatherLocationCopy strong{display:block;font-size:14px;color:#a21d1d}.weatherLocationCopy p{margin:4px 0 9px;font-size:13px;line-height:1.4;color:#6b3030}
+.weatherLocationCopy button{border:1px solid #c62828;border-radius:9px;background:#fff;color:#a51e1e;padding:8px 11px;font-size:13px;font-weight:750}
+.weatherHelpOverlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.62)}
+.weatherHelpDialog{width:min(100%,480px);max-height:88dvh;overflow:auto;background:#fff;border:1px solid #e3b2b2;border-radius:20px;padding:22px 20px 18px;box-shadow:0 18px 60px rgba(0,0,0,.28);color:#202b36}
+.weatherHelpMark{width:36px;height:36px;font-size:24px;margin-bottom:12px}.weatherHelpDialog h2{margin:0 0 9px;font-size:20px}.weatherHelpDialog p,.weatherHelpDialog li{font-size:14px;line-height:1.5}.weatherHelpDialog ol{padding-left:22px}.weatherHelpDialog li{margin:8px 0}.weatherHelpNote{padding:10px 12px;border-radius:10px;background:#fff5f5;color:#7f3030}.weatherHelpActions{display:flex;justify-content:flex-end;margin-top:16px}.weatherHelpActions button{border:0;border-radius:10px;background:#c62828;color:#fff;padding:11px 20px;font-weight:800;font-size:15px}
