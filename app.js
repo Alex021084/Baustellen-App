@@ -575,14 +575,35 @@ function collectReportEmployees(){
   })).filter(e=>e.name||e.role||e.start||e.end);
 }
 
-function renderMaterialManager(){
-  const select=$('materialManagerCategory');if(!select)return;
-  const previous=select.value;
-  select.innerHTML=materialCatalog.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
-  if(previous&&materialCatalog.some(c=>c.name===previous))select.value=previous;
-  const categoryList=$('materialCategoryList');if(categoryList){categoryList.innerHTML='';materialCatalog.forEach((cat,index)=>{const chip=document.createElement('div');chip.className='materialCategoryRow';chip.innerHTML=`<span class="materialCategoryName"><span><b>${esc(cat.name)}</b><small>${cat.items.length} ${cat.items.length===1?'Material':'Materialien'}</small></span></span><button type="button" aria-label="Kategorie löschen" title="Kategorie löschen">×</button>`;chip.querySelector('button').onclick=()=>{if(!confirm(`Kategorie "${cat.name}" und alle zugehörigen Materialien löschen?`))return;materialCatalog.splice(index,1);persistMaterialCatalog();renderMaterialManager()};categoryList.append(chip)});}
-  renderMaterialManagerList();
+
+let materialManagerPath=[];
+function getMaterialManagerNode(){
+ let node={folders:materialCatalog,items:[]};
+ for(const name of materialManagerPath){node=(node.folders||[]).find(x=>x.name===name)||{folders:[],items:[]};}
+ return node;
 }
+function renderMaterialManager(){
+ const host=$('materialCategoryList'); if(!host)return;
+ const node=getMaterialManagerNode();
+ host.innerHTML='';
+ const crumbs=document.createElement('div');crumbs.className='materialFolderCrumbs';
+ const root=document.createElement('button');root.type='button';root.textContent='Materialverwaltung';root.onclick=()=>{materialManagerPath=[];renderMaterialManager()};crumbs.append(root);
+ let trail=[];
+ materialManagerPath.forEach((name)=>{trail.push(name);const b=document.createElement('button');b.type='button';b.textContent='› '+name;b.onclick=()=>{materialManagerPath=trail.slice();renderMaterialManager()};crumbs.append(b)});
+ host.append(crumbs);
+ const tiles=document.createElement('div');tiles.className='materialFolderGrid';
+ (node.folders||[]).forEach((folder,index)=>{const tile=document.createElement('div');tile.className='materialFolderTile';tile.innerHTML=`<button type="button" class="materialFolderOpen"><span class="materialFolderGlyph">▰</span><b>${esc(folder.name)}</b><small>${(folder.folders||[]).length} Ordner · ${(folder.items||[]).length} Materialien</small></button><button type="button" class="materialFolderDelete" aria-label="Ordner löschen">×</button>`;tile.querySelector('.materialFolderOpen').onclick=()=>{materialManagerPath.push(folder.name);renderMaterialManager()};tile.querySelector('.materialFolderDelete').onclick=()=>{if(confirm(`Ordner „${folder.name}“ mit Inhalt löschen?`)){(node.folders||[]).splice(index,1);persistMaterialCatalog();renderMaterialManager()}};tiles.append(tile)});
+ host.append(tiles);
+ const controls=document.createElement('div');controls.className='materialFolderControls';
+ controls.innerHTML='<div class="materialSubheading"><h4>In diesem Bereich hinzufügen</h4></div><div class="materialFormRow"><input id="materialNewFolder" placeholder="Neuer Unterordner, z. B. DN 100"><button type="button" class="primary" id="materialCreateFolder">＋ Ordner</button></div><div class="materialCreateGrid"><label>Materialname<input id="materialName" placeholder="Materialname"></label><label>Einheit<input id="materialUnit" placeholder="z. B. m, Stk, t"></label></div><button type="button" class="primary saveManage materialSaveButton" id="materialAddInFolder">Material speichern</button>';
+ host.append(controls);
+ const list=document.createElement('div');list.className='materialFolderMaterials';host.append(list);
+ (node.items||[]).forEach((item,index)=>{const row=document.createElement('div');row.className='materialManagerRow';row.innerHTML=`<span class="materialItemIdentity"><span><b>${esc(item.name)}</b><small>${esc(item.unit||'Einheit nicht angegeben')}</small></span></span><button type="button" class="del">×</button>`;row.querySelector('button').onclick=()=>{node.items.splice(index,1);persistMaterialCatalog();renderMaterialManager()};list.append(row)});
+ host.querySelector('#materialCreateFolder').onclick=()=>{const input=host.querySelector('#materialNewFolder'),name=input.value.trim();if(!name)return;node.folders=node.folders||[];if(node.folders.some(x=>x.name.toLowerCase()===name.toLowerCase())){alert('Diesen Ordner gibt es bereits.');return;}node.folders.push({name,folders:[],items:[]});persistMaterialCatalog();renderMaterialManager()};
+ host.querySelector('#materialAddInFolder').onclick=()=>{const name=host.querySelector('#materialName').value.trim(),unit=host.querySelector('#materialUnit').value.trim();if(!name){alert('Bitte einen Materialnamen eingeben.');return;}node.items=node.items||[];node.items.push({name,unit:unit||'Stk'});persistMaterialCatalog();renderMaterialManager()};
+}
+function renderMaterialManagerList(){renderMaterialManager();}
+function addMaterialCategory(){const input=$('materialCategoryName');if(!input)return;const name=input.value.trim();if(!name)return;if(materialCatalog.some(x=>x.name.toLowerCase()===name.toLowerCase())){alert('Diesen Bereich gibt es bereits.');return;}materialCatalog.push({name,folders:[],items:[]});persistMaterialCatalog();input.value='';materialManagerPath=[];renderMaterialManager();}
 function attachMaterialLongPressSort(row,cat,list){
   let timer=null,dragging=false,startY=0,touchId=null,mouseDown=false;
   const clear=()=>{if(timer){clearTimeout(timer);timer=null;}};
@@ -1265,7 +1286,8 @@ function openTagelohnMaterialPopup(){
   const showCategories=()=>{stage='category';category=null;diameter='';step.textContent='Schritt 2 · Materialkategorie';title.textContent='Materialkategorie auswählen';body.classList.remove('tagelohnTypeChoices');body.classList.add('tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
     const kg=materialCatalog.find(c=>/^kg$/i.test(String(c.name||'').trim())),kg2=materialCatalog.find(c=>/^kg\s*2000$/i.test(String(c.name||'').trim()));
     [kg,kg2].filter(Boolean).forEach(c=>makeChoice(c.name,()=>{category={name:c.name,items:[...(c.items||[]).filter(m=>!/^formteil$/i.test(String(m.name||''))),{name:'Formteil',unit:'Stk'}]};showDiameter();},'Rohr und Formteile'));
-    materialCatalog.filter(c=>!/^kg(\s*2000)?$/i.test(String(c.name||'').trim())&&!/^formteil$/i.test(String(c.name||'').trim())).forEach(c=>makeChoice(c.name,()=>{category=c;showMaterials();},`${(c.items||[]).length} Materialien`));
+    const flattenFolderItems=(folder,prefix='')=>[...(folder.items||[]).map(m=>({...m,name:prefix?prefix+' / '+m.name:m.name})),...(folder.folders||[]).flatMap(f=>flattenFolderItems(f,prefix?prefix+' / '+f.name:f.name))];
+    materialCatalog.filter(c=>!/^kg(\s*2000)?$/i.test(String(c.name||'').trim())&&!/^formteil$/i.test(String(c.name||'').trim())).forEach(c=>makeChoice(c.name,()=>{category={...c,items:[...(c.items||[]),...flattenFolderItems(c)]};showMaterials();},`${(c.items||[]).length+flattenFolderItems(c).length} Materialien`));
   };
   const showDiameter=()=>{stage='diameter';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 3 · Durchmesser';title.textContent=category.name+' · Durchmesser';back.style.display='inline-flex';body.innerHTML='<p class="hint">Bitte zuerst die passende Nennweite auswählen.</p><div class="tagelohnDnChoices"></div><label class="tagelohnMaterialField">Andere DN eingeben<input id="tagelohnCustomDn" type="text" inputmode="none" placeholder="Eigene Nennweite"></label>';const choices=body.querySelector('.tagelohnDnChoices');['DN 110','DN 125','DN 160','DN 200','DN 250','DN 315','DN 400','DN 500'].forEach(dn=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit';b.textContent=dn;b.onclick=()=>{diameter=dn;showMaterials();};choices.append(b);});const custom=body.querySelector('#tagelohnCustomDn');custom.addEventListener('focus',()=>openKeypad(custom,true));};
   const openKeypad=(input,isDn=false)=>{
