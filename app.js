@@ -811,26 +811,45 @@ function goBackOneStep(){
     return;
   }
 
-  // Beim Öffnen eines vorhandenen Nachweises zurück zum selben
-  // Bauvorhaben-Archiv – nicht zurück zur Startseite.
-  if(current==='editor'){
-    if(editingReportIndex!==null){
-      render();
-      show('archive');
-    }else{
-      show('tagelohnHome');
-    }
-    return;
-  }
-
-  const target=navigationHistory.pop();
-  if(target){
+  // Feste, fachliche Zurück-Reihenfolge statt des zuletzt besuchten Screens.
+  // So landet „Zurück“ immer im vorgesehenen vorherigen Arbeitsschritt,
+  // auch wenn zwischendurch andere Bereiche geöffnet wurden.
+  const previousStep = {
+    managementHome: 'home',
+    employeeManager: 'managementHome',
+    services: 'managementHome',
+    reportServices: 'managementHome',
+    materialManager: 'managementHome',
+    tagelohnHome: 'home',
+    editor: editingReportIndex!==null ? 'archive' : 'tagelohnHome',
+    summaryScreen: 'editor',
+    tagelohnPdfPreview: 'summaryScreen',
+    signatureScreen: 'summaryScreen'
+  };
+  if(current==='editor' && editingReportIndex!==null) render();
+  if(current==='customers'){
+    const target = customersReturnScreen && customersReturnScreen!=='customers'
+      ? customersReturnScreen : 'managementHome';
     show(target,{replaceHistory:true});
     return;
   }
+  if(previousStep[current]){
+    show(previousStep[current],{replaceHistory:true});
+    return;
+  }
 
-  if(current==='tagelohnHome') show('home');
-  else show('tagelohnHome');
+  // Unbekannte bzw. neu hinzugekommene Seiten fallen auf den Bereich zurück,
+  // aus dem der jeweilige Arbeitsablauf fachlich gestartet wird – nicht auf
+  // einen beliebigen Eintrag aus der Browser-/Besuchshistorie.
+  if(current==='archive'){
+    show('tagelohnHome',{replaceHistory:true});
+    return;
+  }
+  if(current==='tagesberichtHome'){
+    show('home',{replaceHistory:true});
+    return;
+  }
+  show('home',{replaceHistory:true});
 }
 function today(){const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function formatLongDate(value){
