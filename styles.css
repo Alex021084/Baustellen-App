@@ -4640,3 +4640,73 @@ button[class*="Tile"] {
 .card {
   justify-content: center;
 }
+
+
+/* V88: Haupt- und Stammdatenkacheln kompakter gestalten */
+#home.active .startChoices {
+  gap: 10px !important;
+}
+#home.active .startChoice {
+  min-height: 86px !important;
+  height: auto !important;
+  padding: 12px 16px !important;
+  border-radius: 18px !important;
+  gap: 12px !important;
+}
+#home.active .startChoice .startIcon {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 14px !important;
+  font-size: 24px !important;
+}
+#home.active .startChoice span:nth-child(2) {
+  text-align: center !important;
+}
+#home.active .startChoice b {
+  margin: 0 !important;
+}
+
+#managementHome .managementCards {
+  gap: 10px !important;
+}
+#managementHome .managementCards > .card {
+  min-height: 78px !important;
+  height: auto !important;
+  padding: 12px 16px !important;
+  gap: 12px !important;
+  border-radius: 17px !important;
+}
+#managementHome .managementCards > .card > span:not(.constructionCardIcon) {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: center !important;
+}
+#managementHome .managementCards > .card b {
+  display: block !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+}
+#managementHome .managementCards > .card small {
+  display: block !important;
+  margin-top: 3px !important;
+  line-height: 1.25 !important;
+}
+#managementHome .managementCards > .card .constructionCardIcon {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 25px !important;
+}
+@media (max-width: 600px) {
+  #home.active .startChoice {
+    min-height: 78px !important;
+    padding: 10px 13px !important;
+  }
+  #managementHome .managementCards > .card {
+    min-height: 72px !important;
+    padding: 10px 12px !important;
+  }
+}
