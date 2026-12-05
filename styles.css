@@ -4947,3 +4947,15 @@ button[class*="Tile"] {
 .materialManagerScreen .catalogSortableTile.materialRowDragging{cursor:grabbing}
 .materialManagerScreen .materialFolderGrid{align-items:stretch}
 @media(max-width:420px){.materialManagerScreen .materialFolderGrid.materialFolderMaterials{gap:8px}.materialManagerScreen .materialItemTile{min-height:82px;padding:11px 38px 11px 10px}.materialManagerScreen .materialItemTileText b{font-size:14px}}
+
+
+/* v122: Stammdaten-Ordner und Materialien einspaltig untereinander; keine Unterordner-/Materialzähler */
+.materialManagerScreen .materialFolderGrid,
+.materialManagerScreen .materialFolderGrid.materialFolderMaterials{
+  display:flex !important;flex-direction:column !important;gap:8px !important;width:100%;
+}
+.materialManagerScreen .materialFolderTile,
+.materialManagerScreen .materialItemTile{width:100%;min-height:0;box-sizing:border-box}
+.materialManagerScreen .materialFolderOpen{min-height:64px;padding:12px 44px 12px 14px;flex-direction:row;align-items:center;gap:12px}
+.materialManagerScreen .materialFolderOpen small{display:none!important}
+.materialManagerScreen .materialItemTile{min-height:64px;padding:12px 44px 12px 14px}

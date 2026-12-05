@@ -614,7 +614,7 @@ function renderMaterialManager(){
  const tiles=document.createElement('div');tiles.className='materialFolderGrid';
  (node.folders||[]).forEach((folder,index)=>{
   const tile=document.createElement('div');tile.className='materialFolderTile catalogSortableTile';tile._catalogItem=folder;
-  const open=document.createElement('button');open.type='button';open.className='materialFolderOpen';open.innerHTML=`<span class="materialFolderGlyph">▰</span><b>${esc(folder.name)}</b><small>${(folder.folders||[]).length} Unterordner · ${countCatalogMaterials(folder)} Materialien</small>`;open.onclick=()=>{materialManagerPath.push(folder.name);renderMaterialManager()};
+  const open=document.createElement('button');open.type='button';open.className='materialFolderOpen';open.innerHTML=`<span class="materialFolderGlyph">▰</span><b>${esc(folder.name)}</b>`;open.onclick=()=>{materialManagerPath.push(folder.name);renderMaterialManager()};
   const edit=document.createElement('button');edit.type='button';edit.className='materialTileEdit';edit.title='Ordner umbenennen';edit.setAttribute('aria-label','Ordner umbenennen');edit.textContent='✎';edit.onclick=()=>{const name=prompt('Ordnername ändern:',folder.name);if(name&&name.trim()){folder.name=name.trim();persistMaterialCatalog();renderMaterialManager()}};
   const del=document.createElement('button');del.type='button';del.className='materialFolderDelete';del.textContent='×';del.title='Ordner löschen';del.onclick=()=>{if(confirm(`Ordner „${folder.name}“ mit Inhalt löschen?`)){node.folders.splice(index,1);persistMaterialCatalog();renderMaterialManager()}};
   tile.append(open,edit,del);tiles.append(tile);attachCatalogTileSort(tile,node.folders,tiles);
@@ -1325,11 +1325,11 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
     stage='category';category=node;step.textContent='Material · Ordner';title.textContent=node.name||'Material auswählen';
     body.classList.remove('tagelohnTypeChoices','tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
     const folders=node.folders||[];
-    folders.forEach(folder=>makeChoice(folder.name,()=>{catalogNavStack.push(node);showCatalogNode(folder);},`${(folder.folders||[]).length} Unterordner · ${flattenCatalogItems(folder).length} Materialien`));
+    folders.forEach(folder=>makeChoice(folder.name,()=>{catalogNavStack.push(node);showCatalogNode(folder);}));
     if((node.items||[]).length){
       const entries=node.items.map(m=>({name:String(m.name||''),unit:m.unit||'Stk'})).filter(m=>m.name);
       if(!folders.length){category={name:node.name,items:entries};showMaterials();return;}
-      makeChoice('Materialien in diesem Ordner',()=>{category={name:node.name,items:entries};showMaterials();},`${entries.length} Materialien`);
+      makeChoice('Materialien in diesem Ordner',()=>{category={name:node.name,items:entries};showMaterials();});
     }
     if(!folders.length&&!(node.items||[]).length)body.innerHTML='<p class="hint">Dieser Ordner ist noch leer. Du kannst in den Stammdaten Unterordner oder Materialien hinzufügen.</p>';
   };
@@ -1337,7 +1337,7 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
     stage='materialGroups';catalogNavStack=[];step.textContent='Schritt 2 · Material';title.textContent='Materialbereich auswählen';
     body.classList.remove('tagelohnTypeChoices','tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
     if(!materialCatalog.length){showEmptyMaterial('Material');return;}
-    materialCatalog.forEach(entry=>makeChoice(entry.name,()=>showCatalogNode(entry),`${(entry.folders||[]).length} Unterordner · ${flattenCatalogItems(entry).length} Materialien`));
+    materialCatalog.forEach(entry=>makeChoice(entry.name,()=>showCatalogNode(entry)));
   };
   const showEmptyMaterial=(n)=>{stage='materials';title.textContent=n;step.textContent='Material · Auswahl';body.innerHTML='<p class="hint">In den Stammdaten sind für diesen Bereich noch keine Materialien hinterlegt.</p>';};
   const showChannelTypes=()=>showMaterialGroups();
