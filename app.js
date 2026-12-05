@@ -580,8 +580,44 @@ function renderMaterialManager(){
   const previous=select.value;
   select.innerHTML=materialCatalog.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
   if(previous&&materialCatalog.some(c=>c.name===previous))select.value=previous;
-  const categoryList=$('materialCategoryList');if(categoryList){categoryList.innerHTML='';materialCatalog.forEach((cat,index)=>{const chip=document.createElement('div');chip.className='materialCategoryRow';chip.innerHTML=`<span class="materialCategoryName"><span class="materialCategoryGlyph">▦</span><span><b>${esc(cat.name)}</b><small>${cat.items.length} ${cat.items.length===1?'Material':'Materialien'}</small></span></span><button type="button" aria-label="Kategorie löschen" title="Kategorie löschen">×</button>`;chip.querySelector('button').onclick=()=>{if(!confirm(`Kategorie "${cat.name}" und alle zugehörigen Materialien löschen?`))return;materialCatalog.splice(index,1);persistMaterialCatalog();renderMaterialManager()};categoryList.append(chip)});}
+  const categoryList=$('materialCategoryList');if(categoryList){categoryList.innerHTML='';materialCatalog.forEach((cat,index)=>{const chip=document.createElement('div');chip.className='materialCategoryRow';chip.innerHTML=`<span class="materialCategoryName"><span><b>${esc(cat.name)}</b><small>${cat.items.length} ${cat.items.length===1?'Material':'Materialien'}</small></span></span><button type="button" aria-label="Kategorie löschen" title="Kategorie löschen">×</button>`;chip.querySelector('button').onclick=()=>{if(!confirm(`Kategorie "${cat.name}" und alle zugehörigen Materialien löschen?`))return;materialCatalog.splice(index,1);persistMaterialCatalog();renderMaterialManager()};categoryList.append(chip)});}
   renderMaterialManagerList();
+}
+function attachMaterialLongPressSort(row,cat,list){
+  let timer=null,dragging=false,startY=0,touchId=null,mouseDown=false;
+  const clear=()=>{if(timer){clearTimeout(timer);timer=null;}};
+  const move=(y)=>{
+    const rows=[...list.querySelectorAll(':scope > .materialManagerRow')].filter(x=>x!==row);
+    let target=null;
+    for(const sibling of rows){const r=sibling.getBoundingClientRect();if(y<r.top+r.height/2){target=sibling;break;}}
+    if(target)list.insertBefore(row,target);else list.appendChild(row);
+  };
+  const begin=()=>{dragging=true;row.classList.add('materialRowDragging');document.body.classList.add('itemSortActive');if(navigator.vibrate)navigator.vibrate(22);};
+  const finish=()=>{
+    clear();
+    if(dragging){
+      row.classList.remove('materialRowDragging');document.body.classList.remove('itemSortActive');
+      cat.items=[...list.querySelectorAll(':scope > .materialManagerRow')].map(el=>cat.items.find(x=>x.name===el.dataset.materialName)).filter(Boolean);
+      persistMaterialCatalog();
+    }
+    dragging=false;touchId=null;mouseDown=false;
+  };
+  row.dataset.materialName=cat.items.find((x)=>x.name===row.querySelector('b')?.textContent)?.name||row.querySelector('b')?.textContent||'';
+  row.addEventListener('contextmenu',e=>e.preventDefault());
+  row.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||e.target.closest('button'))return;
+    const t=e.touches[0];touchId=t.identifier;startY=t.clientY;clear();timer=setTimeout(begin,450);
+  },{passive:true});
+  row.addEventListener('touchmove',e=>{
+    if(touchId===null)return;const t=[...e.touches].find(x=>x.identifier===touchId);if(!t)return;
+    if(!dragging&&Math.abs(t.clientY-startY)>12){clear();touchId=null;return;}
+    if(dragging){e.preventDefault();move(t.clientY);}
+  },{passive:false});
+  row.addEventListener('touchend',finish,{passive:true});row.addEventListener('touchcancel',finish,{passive:true});
+  row.addEventListener('mousedown',e=>{if(e.button!==0||e.target.closest('button'))return;mouseDown=true;startY=e.clientY;clear();timer=setTimeout(begin,450);});
+  const mouseMove=e=>{if(!mouseDown)return;if(!dragging&&Math.abs(e.clientY-startY)>12){clear();return;}if(dragging)move(e.clientY);};
+  const mouseUp=()=>{if(mouseDown)finish();};
+  document.addEventListener('mousemove',mouseMove);document.addEventListener('mouseup',mouseUp);
 }
 function renderMaterialManagerList(){
   const list=$('materialManagerList'),category=$('materialManagerCategory')?.value;
@@ -589,7 +625,7 @@ function renderMaterialManagerList(){
   const cat=materialCatalog.find(c=>c.name===category);
   if(!cat){list.innerHTML='<div class="materialEmptyState"><span>▤</span><b>Noch keine Kategorie vorhanden</b><small>Lege zuerst oben eine Materialkategorie an.</small></div>';return;}
   if(!cat.items.length)list.innerHTML='<div class="materialEmptyState"><span>＋</span><b>Noch keine Materialien</b><small>Füge das erste Material für diese Kategorie hinzu.</small></div>';
-  cat.items.forEach((item,index)=>{const row=document.createElement('div');row.className='materialManagerRow';row.innerHTML=`<span class="materialItemIdentity"><span class="materialItemGlyph">▤</span><span><b>${esc(item.name)}</b><small>${esc(item.unit||'Einheit nicht angegeben')}</small></span></span><button type="button" class="del" aria-label="Material löschen" title="Material löschen">×</button>`;row.querySelector('button').onclick=()=>{cat.items.splice(index,1);persistMaterialCatalog();renderMaterialManagerList()};list.append(row)});
+  cat.items.forEach((item,index)=>{const row=document.createElement('div');row.className='materialManagerRow';row.innerHTML=`<span class="materialItemIdentity"><span><b>${esc(item.name)}</b><small>${esc(item.unit||'Einheit nicht angegeben')}</small></span></span><button type="button" class="del" aria-label="Material löschen" title="Material löschen">×</button>`;row.querySelector('button').onclick=()=>{cat.items.splice(index,1);persistMaterialCatalog();renderMaterialManagerList()};list.append(row);attachMaterialLongPressSort(row,cat,list)});
 }
 function addMaterialCategory(){
   const input=$('materialCategoryName'),name=input.value.trim();if(!name)return;

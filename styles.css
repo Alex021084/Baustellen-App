@@ -4851,3 +4851,16 @@ button[class*="Tile"] {
 /* v96: Wetterhilfe ohne ungültigen Einstellungs-Direktlink */
 .weatherHelpActions{display:flex;justify-content:center;gap:10px}
 .weatherHelpActions #weatherHelpClose{min-height:44px}
+
+/* v97: Materialverwaltung ohne dekorative Symbole, kompakte Zeilen und Long-Press-Sortierung */
+.materialCategoryRow{min-height:54px;padding:7px 10px}
+.materialCategoryName{gap:0}
+.materialCategoryGlyph,.materialItemGlyph{display:none!important}
+.materialManagerRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 4px;min-height:44px;box-sizing:border-box;cursor:grab;touch-action:pan-y}
+.materialItemIdentity{gap:0;flex:1;min-width:0}
+.materialItemIdentity>span:last-child{gap:1px}
+.materialItemIdentity b{font-size:14px;line-height:1.2}
+.materialItemIdentity small{font-size:12px;line-height:1.2}
+.materialManagerRow .del{width:30px;height:30px;border-radius:8px;font-size:18px}
+.materialRowDragging{position:relative;z-index:5;background:#fff8e8;border-radius:9px;box-shadow:0 5px 16px rgba(24,38,58,.16);outline:2px solid #e6a11a;opacity:.98;cursor:grabbing}
+.materialRowDragging,.materialRowDragging *{user-select:none!important;-webkit-user-select:none!important}
