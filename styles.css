@@ -4710,3 +4710,35 @@ button[class*="Tile"] {
     padding: 10px 12px !important;
   }
 }
+
+
+/* V89: Kacheln auf Startseite und Stammdaten schmaler und mittig */
+#home.startScreen.active .startChoices,
+#managementHome .managementCards {
+  width: min(82%, 900px) !important;
+  max-width: 900px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+#home.startScreen.active .startChoice,
+#managementHome .managementCards > .card {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#home.startScreen.active .startChoice {
+  justify-content: center !important;
+}
+#home.startScreen.active .startChoice span:nth-child(2),
+#managementHome .managementCards > .card > span:not(.constructionCardIcon) {
+  text-align: center !important;
+}
+#editor #tagelohnStep1 .projectManual {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  #home.startScreen.active .startChoices,
+  #managementHome .managementCards {
+    width: 92% !important;
+  }
+}
