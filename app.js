@@ -2464,39 +2464,96 @@ async function createTagesberichtPdf(data){
     // Arbeiten links und Material rechts innerhalb der jeweiligen Spalten.
     data.works.slice(0,12).forEach((v,i)=>wrap(`• ${v}`,55.5,340.0-i*12.8,350,8.1,3));
 
-    // Alle Materialien übernehmen. Die Vorlage bietet Platz für zehn Zeilen;
-    // weitere Positionen werden auf übersichtlichen Fortsetzungsseiten ausgegeben.
+    // Materialspalte: keine verkleinerte Schrift und kein Überlaufen.
+    // Lange Bezeichnungen werden innerhalb der vorhandenen Spalte umgebrochen.
+    // Reicht die Höhe nicht, wandern die restlichen Positionen auf eine
+    // vollbreite Fortsetzungsseite – analog zur Materialliste beim Tagelohn.
     const materialRows=Array.isArray(data.materials)?data.materials:[];
     const parseReportMaterial=(entry)=>{
       const raw=String(entry??'').trim();
       const match=raw.match(/^(.*?)\s*[–—-]\s*(\d+(?:[.,]\d+)?)\s*([\p{L}]+)?\s*$/u);
       return {material:match?match[1].trim():raw,quantity:match?`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`:''};
     };
-    materialRows.slice(0,10).forEach((entry,i)=>{
-      const {material,quantity}=parseReportMaterial(entry);
-      const y=340.0-i*12.8;
-      text(quantity,435.0,y,7.6,normal,43);
-      text(material,480.0,y,7.4,normal,112);
-    });
+    const wrapReportText=(font,value,maxWidth,size)=>{
+      const words=String(value||'').split(/\s+/).filter(Boolean);
+      const lines=[];let line='';
+      for(const word of words){
+        const candidate=line?`${line} ${word}`:word;
+        if(font.widthOfTextAtSize(candidate,size)<=maxWidth)line=candidate;
+        else{
+          if(line)lines.push(line);
+          // Auch ein einzelnes überlanges Wort wird nicht über den Rand gezeichnet.
+          let part='';
+          for(const char of word){
+            const next=part+char;
+            if(part&&font.widthOfTextAtSize(next,size)>maxWidth){lines.push(part);part=char;}else part=next;
+          }
+          line=part;
+        }
+      }
+      if(line)lines.push(line);
+      return lines.length?lines:[''];
+    };
     const textOnPage=(target,value,x,y,maxWidth,size,font)=>{const v=String(value??'').trim();if(!v)return;const fitted=fitText(font,v,maxWidth,size,6.2);target.drawText(v,{x,y,size:fitted,font});};
     let reportSignaturePage=page;
-    if(materialRows.length>10){
-      const continuationCapacity=42;
-      for(let offset=10;offset<materialRows.length;offset+=continuationCapacity){
+    const parsedMaterials=materialRows.map((entry,index)=>{
+      const parsed=parseReportMaterial(entry);
+      return {...parsed,position:index+1,lines:wrapReportText(normal,parsed.material,112,8.2)};
+    });
+    const mainMaterialCapacity=119;
+    let mainUsed=0,mainMaterials=[],appendixMaterials=[];
+    parsedMaterials.forEach(item=>{
+      const rowHeight=Math.max(12,item.lines.length*10.4+2.5);
+      if(appendixMaterials.length||mainUsed+rowHeight>mainMaterialCapacity){
+        appendixMaterials.push({...item,rowHeight});
+      }else{
+        mainMaterials.push({...item,rowHeight});mainUsed+=rowHeight;
+      }
+    });
+    let mainY=340;
+    mainMaterials.forEach(item=>{
+      text(item.quantity,435,mainY,8.2,normal,43);
+      item.lines.forEach((line,lineIndex)=>{
+        page.drawText(line,{x:480,y:mainY-lineIndex*10.4,size:8.2,font:normal});
+      });
+      mainY-=item.rowHeight;
+    });
+    if(appendixMaterials.length){
+      const logoBytes=await fetch('dahlmann-erdbau-logo.jpg',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Firmenlogo für Materialliste nicht gefunden');return r.arrayBuffer()});
+      const logo=await pdf.embedJpg(logoBytes);
+      const appendixCapacity=570;
+      const chunks=[];let chunk=[],used=0;
+      appendixMaterials.forEach(item=>{
+        const lines=wrapReportText(normal,item.material,page.getWidth()-220,9.2);
+        const rowHeight=Math.max(18,lines.length*11.5+5);
+        if(chunk.length&&used+rowHeight>appendixCapacity){chunks.push(chunk);chunk=[];used=0;}
+        chunk.push({...item,lines,rowHeight});used+=rowHeight;
+      });
+      if(chunk.length)chunks.push(chunk);
+      chunks.forEach((items,pageIndex)=>{
         const continuation=pdf.addPage([page.getWidth(),page.getHeight()]);
         reportSignaturePage=continuation;
         const pageW=continuation.getWidth(),pageH=continuation.getHeight();
-        continuation.drawText('Materiallieferung – Fortsetzung',{x:55,y:pageH-72,size:14,font:bold});
-        continuation.drawText(`${data.customer||'Tagesbericht'} · ${formatDate(data.date)}`,{x:55,y:pageH-94,size:9,font:normal});
-        continuation.drawLine({start:{x:55,y:pageH-108},end:{x:pageW-55,y:pageH-108},thickness:0.8,color:rgb(0.75,0.79,0.83)});
-        materialRows.slice(offset,offset+continuationCapacity).forEach((entry,i)=>{
-          const {material,quantity}=parseReportMaterial(entry);
-          const y=pageH-132-i*15;
-          continuation.drawText(String(offset+i+1)+'.',{x:55,y,size:8.5,font:normal});
-          textOnPage(continuation,quantity,82,y,65,8.2,normal);
-          textOnPage(continuation,material,153,y,Math.max(100,pageW-208),8.2,normal);
+        continuation.drawText('Materiallieferung – Fortsetzung',{x:55,y:pageH-72,size:18,font:bold});
+        continuation.drawImage(logo,{x:pageW-180,y:pageH-145,width:112,height:81});
+        continuation.drawText(`${data.customer||'Tagesbericht'} · ${formatDate(data.date)}`,{x:55,y:pageH-105,size:10,font:normal});
+        if(data.project)textOnPage(continuation,`Bauvorhaben: ${data.project}`,55,pageH-125,pageW-250,9.5,normal);
+        continuation.drawLine({start:{x:55,y:pageH-150},end:{x:pageW-55,y:pageH-150},thickness:0.8,color:rgb(0.75,0.79,0.83)});
+        continuation.drawText('Pos.',{x:58,y:pageH-174,size:9.5,font:bold});
+        continuation.drawText('Menge',{x:105,y:pageH-174,size:9.5,font:bold});
+        continuation.drawText('Material / Bezeichnung',{x:185,y:pageH-174,size:9.5,font:bold});
+        continuation.drawLine({start:{x:55,y:pageH-182},end:{x:pageW-55,y:pageH-182},thickness:0.7,color:rgb(0.75,0.79,0.83)});
+        let usedHeight=0;
+        items.forEach(item=>{
+          const y=pageH-202-usedHeight;
+          continuation.drawText(String(item.position),{x:58,y,size:9.2,font:normal});
+          if(item.quantity)textOnPage(continuation,item.quantity,105,y,65,9.2,normal);
+          item.lines.forEach((line,lineIndex)=>continuation.drawText(line,{x:185,y:y-lineIndex*11.5,size:9.2,font:normal}));
+          usedHeight+=item.rowHeight;
+          // Keine Trennlinien zwischen den Materialpositionen.
         });
-      }
+        continuation.drawText(`Materiallieferung · Fortsetzung ${pageIndex+1} von ${chunks.length}`,{x:55,y:35,size:8,font:normal});
+      });
     }
     if(data.signature&&data.signature.length>100){
       const sig=await pdf.embedPng(data.signature);
