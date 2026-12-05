@@ -604,6 +604,7 @@ function attachCatalogTileSort(tile,collection,container){
  const mouseMove=e=>{if(!mouseDown)return;if(!dragging&&Math.abs(e.clientY-startY)>12){clear();return;}if(dragging)move(e.clientX,e.clientY);};
  const mouseUp=()=>{if(mouseDown)finish();};document.addEventListener('mousemove',mouseMove);document.addEventListener('mouseup',mouseUp);
 }
+function countCatalogMaterials(node){return (node.items||[]).length+(node.folders||[]).reduce((sum,folder)=>sum+countCatalogMaterials(folder),0)}
 function renderMaterialManager(){
  const host=$('materialCategoryList');if(!host)return;
  const node=getMaterialManagerNode();host.innerHTML='';
@@ -613,7 +614,7 @@ function renderMaterialManager(){
  const tiles=document.createElement('div');tiles.className='materialFolderGrid';
  (node.folders||[]).forEach((folder,index)=>{
   const tile=document.createElement('div');tile.className='materialFolderTile catalogSortableTile';tile._catalogItem=folder;
-  const open=document.createElement('button');open.type='button';open.className='materialFolderOpen';open.innerHTML=`<span class="materialFolderGlyph">▰</span><b>${esc(folder.name)}</b><small>${(folder.folders||[]).length} Ordner · ${(folder.items||[]).length} Materialien</small>`;open.onclick=()=>{materialManagerPath.push(folder.name);renderMaterialManager()};
+  const open=document.createElement('button');open.type='button';open.className='materialFolderOpen';open.innerHTML=`<span class="materialFolderGlyph">▰</span><b>${esc(folder.name)}</b><small>${(folder.folders||[]).length} Unterordner · ${countCatalogMaterials(folder)} Materialien</small>`;open.onclick=()=>{materialManagerPath.push(folder.name);renderMaterialManager()};
   const edit=document.createElement('button');edit.type='button';edit.className='materialTileEdit';edit.title='Ordner umbenennen';edit.setAttribute('aria-label','Ordner umbenennen');edit.textContent='✎';edit.onclick=()=>{const name=prompt('Ordnername ändern:',folder.name);if(name&&name.trim()){folder.name=name.trim();persistMaterialCatalog();renderMaterialManager()}};
   const del=document.createElement('button');del.type='button';del.className='materialFolderDelete';del.textContent='×';del.title='Ordner löschen';del.onclick=()=>{if(confirm(`Ordner „${folder.name}“ mit Inhalt löschen?`)){node.folders.splice(index,1);persistMaterialCatalog();renderMaterialManager()}};
   tile.append(open,edit,del);tiles.append(tile);attachCatalogTileSort(tile,node.folders,tiles);
@@ -755,6 +756,25 @@ if(!Array.isArray(materialCatalog))materialCatalog=[];
  defaults.forEach(([name,items])=>{if(!materialCatalog.some(c=>String(c.name||'').toLowerCase()===name.toLowerCase())){materialCatalog.push({name,items:items.map(([n,u])=>({name:n,unit:u}))});changed=true;}});
  if(changed&&typeof persistMaterialCatalog==='function')persistMaterialCatalog();
 }
+// Flexible Hauptordner: vorhandene Bereiche werden ohne Datenverlust in passende Oberordner einsortiert.
+function ensureCatalogFolder(name){
+ let folder=materialCatalog.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
+ if(!folder){folder={name,folders:[],items:[]};materialCatalog.push(folder);}
+ folder.folders=Array.isArray(folder.folders)?folder.folders:[];folder.items=Array.isArray(folder.items)?folder.items:[];
+ return folder;
+}
+function moveCatalogRootsInto(parentName,names){
+ const parent=ensureCatalogFolder(parentName);
+ names.forEach(name=>{
+  const idx=materialCatalog.findIndex(x=>x!==parent&&String(x.name||'').trim().toLowerCase()===name.toLowerCase());
+  if(idx<0)return;
+  const child=materialCatalog.splice(idx,1)[0];
+  if(!parent.folders.some(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase()))parent.folders.push(child);
+ });
+}
+moveCatalogRootsInto('Kanal',['KG','KG 2000']);
+moveCatalogRootsInto('Schächte',['Hausanschlussschacht','Sickerschacht','Uponorschacht']);
+localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog);
 function persistMaterialCatalog(){localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog)}
 function persistEmployees(){localStorage.tagelohnEmployees=JSON.stringify(employees)}
 function openServices(){renderServices();show('services')}
@@ -1296,15 +1316,32 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
   const filterChoices=()=>{};
   const showType=()=>{stage='type';category=null;diameter='';pending=[];step.textContent='Schritt 1 · Art auswählen';title.textContent='Was möchtest du hinzufügen?';body.classList.remove('tagelohnCategoryChoices');body.classList.add('tagelohnTypeChoices');back.style.display='none';body.innerHTML='';makeChoice('Material',showMaterialGroups,'Kanal, Schächte, Sackware und Schüttgüter');makeChoice('Sonstige Leistung',showOtherService,'Arbeitsleistung oder freie Position eingeben');};
 
-  const showMaterialGroups=()=>{stage='materialGroups';step.textContent='Schritt 2 · Material';title.textContent='Materialbereich auswählen';body.classList.remove('tagelohnTypeChoices','tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';makeChoice('Kanal',showChannelTypes,'KG oder KG 2000');makeChoice('Schächte',showShaftTypes,'Hausanschlussschacht, Sickerschacht oder Uponorschacht');makeChoice('Sackware',()=>{category=materialCatalog.find(c=>/sackware/i.test(c.name||''));if(category)showMaterials();else showEmptyMaterial('Sackware');},'Materialien aus den Stammdaten');makeChoice('Schüttgüter',()=>{category=materialCatalog.find(c=>/schüttgut/i.test(c.name||''));if(category)showMaterials();else showEmptyMaterial('Schüttgüter');},'Materialien aus den Stammdaten');};
-  const showEmptyMaterial=(n)=>{stage='materials';title.textContent=n;step.textContent='Material · Auswahl';body.innerHTML='<p class="hint">In den Stammdaten sind für diesen Bereich noch keine Materialien hinterlegt.</p>';};
-  const showChannelTypes=()=>{stage='channel';step.textContent='Schritt 3 · Kanal';title.textContent='Kanal auswählen';body.classList.remove('tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';['KG','KG 2000'].forEach(n=>{const c=materialCatalog.find(x=>String(x.name||'').replace(/\\s+/g,'').toLowerCase()===n.replace(/\\s+/g,'').toLowerCase());makeChoice(n,()=>{const source=c||{name:n,items:[]};category={...source,name:n,items:[...(source.items||[]).filter(m=>!/^formteil$/i.test(String(m.name||''))),{name:'Formteil',unit:'Stk'}]};diameter='';showDiameter();},'Rohr und Formteile');});};
-  const showCategories=()=>{stage='category';category=null;diameter='';step.textContent='Schritt 2 · Materialkategorie';title.textContent='Materialkategorie auswählen';body.classList.remove('tagelohnTypeChoices');body.classList.add('tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
-    const kg=materialCatalog.find(c=>/^kg$/i.test(String(c.name||'').trim())),kg2=materialCatalog.find(c=>/^kg\s*2000$/i.test(String(c.name||'').trim()));
-    [kg,kg2].filter(Boolean).forEach(c=>makeChoice(c.name,()=>{category={name:c.name,items:[...(c.items||[]).filter(m=>!/^formteil$/i.test(String(m.name||''))),{name:'Formteil',unit:'Stk'}]};showDiameter();},'Rohr und Formteile'));
-    const flattenFolderItems=(folder,prefix='')=>[...(folder.items||[]).map(m=>({...m,name:prefix?prefix+' / '+m.name:m.name})),...(folder.folders||[]).flatMap(f=>flattenFolderItems(f,prefix?prefix+' / '+f.name:f.name))];
-    materialCatalog.filter(c=>!/^kg(\s*2000)?$/i.test(String(c.name||'').trim())&&!/^formteil$/i.test(String(c.name||'').trim())).forEach(c=>makeChoice(c.name,()=>{category={...c,items:[...(c.items||[]),...flattenFolderItems(c)]};showMaterials();},`${(c.items||[]).length+flattenFolderItems(c).length} Materialien`));
+  const flattenCatalogItems=(node,prefix='')=>[
+    ...(node.items||[]).map(entry=>({name:prefix?`${prefix} / ${entry.name}`:String(entry.name||''),unit:entry.unit||'Stk'})),
+    ...(node.folders||[]).flatMap(folder=>flattenCatalogItems(folder,prefix?`${prefix} / ${folder.name}`:folder.name))
+  ].filter(entry=>entry.name);
+  let catalogNavStack=[];
+  const showCatalogNode=(node)=>{
+    stage='category';category=node;step.textContent='Material · Ordner';title.textContent=node.name||'Material auswählen';
+    body.classList.remove('tagelohnTypeChoices','tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
+    const folders=node.folders||[];
+    folders.forEach(folder=>makeChoice(folder.name,()=>{catalogNavStack.push(node);showCatalogNode(folder);},`${(folder.folders||[]).length} Unterordner · ${flattenCatalogItems(folder).length} Materialien`));
+    if((node.items||[]).length){
+      const entries=node.items.map(m=>({name:String(m.name||''),unit:m.unit||'Stk'})).filter(m=>m.name);
+      if(!folders.length){category={name:node.name,items:entries};showMaterials();return;}
+      makeChoice('Materialien in diesem Ordner',()=>{category={name:node.name,items:entries};showMaterials();},`${entries.length} Materialien`);
+    }
+    if(!folders.length&&!(node.items||[]).length)body.innerHTML='<p class="hint">Dieser Ordner ist noch leer. Du kannst in den Stammdaten Unterordner oder Materialien hinzufügen.</p>';
   };
+  const showMaterialGroups=()=>{
+    stage='materialGroups';catalogNavStack=[];step.textContent='Schritt 2 · Material';title.textContent='Materialbereich auswählen';
+    body.classList.remove('tagelohnTypeChoices','tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
+    if(!materialCatalog.length){showEmptyMaterial('Material');return;}
+    materialCatalog.forEach(entry=>makeChoice(entry.name,()=>showCatalogNode(entry),`${(entry.folders||[]).length} Unterordner · ${flattenCatalogItems(entry).length} Materialien`));
+  };
+  const showEmptyMaterial=(n)=>{stage='materials';title.textContent=n;step.textContent='Material · Auswahl';body.innerHTML='<p class="hint">In den Stammdaten sind für diesen Bereich noch keine Materialien hinterlegt.</p>';};
+  const showChannelTypes=()=>showMaterialGroups();
+  const showCategories=()=>showMaterialGroups();
   const showDiameter=()=>{stage='diameter';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 3 · Durchmesser';title.textContent=category.name+' · Durchmesser';back.style.display='inline-flex';body.innerHTML='<p class="hint">Bitte zuerst die passende Nennweite auswählen.</p><div class="tagelohnDnChoices"></div><label class="tagelohnMaterialField">Andere DN eingeben<input id="tagelohnCustomDn" type="text" inputmode="none" placeholder="Eigene Nennweite"></label>';const choices=body.querySelector('.tagelohnDnChoices');['DN 110','DN 125','DN 160','DN 200','DN 250','DN 315','DN 400','DN 500'].forEach(dn=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit';b.textContent=dn;b.onclick=()=>{diameter=dn;showMaterials();};choices.append(b);});const custom=body.querySelector('#tagelohnCustomDn');custom.addEventListener('focus',()=>openKeypad(custom,true));};
   const openKeypad=(input,isDn=false)=>{
     activeQty=input;
@@ -1376,7 +1413,7 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
   const showShaftQuantity=(name,unit='Stk')=>{shaftStage='quantity';step.textContent='Schachtarbeiten · Menge';title.textContent='Menge eingeben';back.style.display='inline-flex';body.classList.remove('tagelohnShaftItemChoices');body.innerHTML=`<div class="materialSelectionSummary"><div><small>Schachttyp</small><b>${esc(shaftType)}</b></div>${shaftDn?`<div><small>Durchmesser</small><b>${esc(shaftDn)}</b></div>`:''}${shaftGroup?`<div><small>Bauteilgruppe</small><b>${esc(shaftGroup)}</b></div>`:''}${shaftConnection?`<div><small>Zulauf</small><b>${esc(shaftConnection)}</b></div>`:''}<div><small>Material</small><b>${esc(name)}</b></div></div><label class="materialQuantityLabel">Menge (${esc(unit)})<input id="tagelohnShaftQty" type="text" inputmode="none" autocomplete="off" placeholder="Menge eingeben" readonly></label><p class="materialUnitHint">Einheit: <strong>${esc(unit)}</strong></p><button type="button" class="primary materialPickerAdd" id="tagelohnShaftAdd">Material übernehmen</button>`;selectedUnit=unit;const qty=body.querySelector('#tagelohnShaftQty');qty.addEventListener('click',()=>openKeypad(qty));body.querySelector('#tagelohnShaftAdd').onclick=()=>{const raw=qty.value.trim().replace(',','.');if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}const shaftLabel=shaftType==='Uponorschacht'?'Uponorschacht · DN 400 · Anschluss DN 150':`${shaftType}${shaftDn?' · '+shaftDn:''}`;const label=[shaftLabel,name].filter(Boolean).join(' · ')+` – ${String(Number(raw)).replace('.',',')} ${selectedUnit}`;saveEntry(label);};};
   const saveEntry=(label)=>{addSelectedEntry(label);close();};
   const showOtherService=()=>{stage='other';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 2 · Sonstige Leistung';title.textContent='Sonstige Leistung eingeben';body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';selectedUnit='Stk';body.innerHTML=`<label class="tagelohnMaterialField">Bezeichnung<input id="tagelohnOtherName" type="text" autocomplete="off" placeholder="z. B. An- und Abfahrt"></label><label class="materialQuantityLabel">Menge<input id="tagelohnOtherQty" type="text" inputmode="none" autocomplete="off" placeholder="Menge eingeben" readonly></label><div class="tagelohnMaterialUnitLabel">Einheit auswählen</div><div class="tagelohnMaterialUnits" id="tagelohnOtherUnits"></div><button type="button" class="primary materialPickerAdd" id="tagelohnOtherAdd">Leistung übernehmen</button>`;const qty=body.querySelector('#tagelohnOtherQty');qty.onclick=()=>openKeypad(qty);const units=body.querySelector('#tagelohnOtherUnits');['Stk','m','lfm','qm','cbm','Sack'].forEach(unit=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit'+(unit===selectedUnit?' selected':'');b.textContent=unit;b.onclick=()=>{selectedUnit=unit;units.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));};units.append(b);});body.querySelector('#tagelohnOtherAdd').onclick=()=>{const name=body.querySelector('#tagelohnOtherName').value.trim(),raw=qty.value.trim().replace(',','.');if(!name){alert('Bitte eine Bezeichnung eingeben.');return;}if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}saveEntry(`${name} – ${String(Number(raw)).replace('.',',')} ${selectedUnit}`);};};
-  back.onclick=()=>{if(stage==='shaft'){if(shaftStage==='quantity')showShaftItems(shaftType==='Uponorschacht'?shaftCatalog['Uponor-Schacht'].groups[shaftGroup]:shaftCatalog[shaftType]);else if(shaftStage==='items'){if(shaftType==='Uponorschacht')showShaftGroups();else showShaftDn();}else if(shaftStage==='groups'||shaftStage==='dn')showShaftTypes();else showMaterialGroups();}else if(stage==='channel')showMaterialGroups();else if(stage==='materialGroups')showType();else if(stage==='category')showMaterialGroups();else if(stage==='diameter')showChannelTypes();else if(stage==='materials'){if(category&&/^(kg|kg\\s*2000)$/i.test(String(category.name||'').trim()))showDiameter();else showMaterialGroups();}else if(stage==='other')showType();};
+  back.onclick=()=>{if(stage==='shaft'){if(shaftStage==='quantity')showShaftItems(shaftType==='Uponorschacht'?shaftCatalog['Uponor-Schacht'].groups[shaftGroup]:shaftCatalog[shaftType]);else if(shaftStage==='items'){if(shaftType==='Uponorschacht')showShaftGroups();else showShaftDn();}else if(shaftStage==='groups'||shaftStage==='dn')showShaftTypes();else showMaterialGroups();}else if(stage==='channel')showMaterialGroups();else if(stage==='materialGroups')showType();else if(stage==='category'){if(catalogNavStack.length)showCatalogNode(catalogNavStack.pop());else showMaterialGroups();}else if(stage==='diameter')showChannelTypes();else if(stage==='materials'){if(catalogNavStack.length)showCatalogNode(catalogNavStack.pop());else showMaterialGroups();}else if(stage==='other')showType();};
   modal.querySelector('#tagelohnMaterialCancel').onclick=close;modal.querySelector('.servicePickerClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close();};
   modal.classList.add('open');showType();
 }
