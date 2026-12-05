@@ -4603,3 +4603,40 @@ body.pdf-preview-mode .tagelohnPdfPreviewFooter{position:fixed!important;z-index
     width: min(82%, 430px) !important;
   }
 }
+
+
+/* V87: Bauvorhaben-Freifeld aus der Tagelohnmaske entfernen */
+.projectManual,
+#project.projectManual {
+  display: none !important;
+}
+
+/* V87: Beschriftungen in Auswahl- und Funktionskacheln einheitlich zentrieren */
+button.serviceChoiceButton,
+button[class*="Choice"],
+button[class*="Tile"],
+.projectSelectButton,
+.startChoice,
+.card {
+  text-align: center;
+}
+
+button.serviceChoiceButton,
+button[class*="Choice"],
+button[class*="Tile"] {
+  align-items: center;
+  justify-content: center;
+}
+
+.projectSelectButton {
+  justify-content: center;
+}
+
+.projectSelectButton span:nth-child(2) {
+  text-align: center;
+}
+
+.startChoice,
+.card {
+  justify-content: center;
+}
