@@ -1296,22 +1296,7 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
   const filterChoices=()=>{};
   const showType=()=>{stage='type';category=null;diameter='';pending=[];step.textContent='Schritt 1 · Art auswählen';title.textContent='Was möchtest du hinzufügen?';body.classList.remove('tagelohnCategoryChoices');body.classList.add('tagelohnTypeChoices');back.style.display='none';body.innerHTML='';makeChoice('Material',showMaterialGroups,'Kanal, Schächte, Sackware und Schüttgüter');makeChoice('Sonstige Leistung',showOtherService,'Arbeitsleistung oder freie Position eingeben');};
 
-  const flattenCatalogItems=(node,prefix='')=>[
-    ...(node.items||[]).map(entry=>({name:prefix?`${prefix} / ${entry.name}`:String(entry.name||''),unit:entry.unit||'Stk'})),
-    ...(node.folders||[]).flatMap(folder=>flattenCatalogItems(folder,prefix?`${prefix} / ${folder.name}`:folder.name))
-  ].filter(entry=>entry.name);
-  const showMaterialGroups=()=>{
-    stage='materialGroups';step.textContent='Schritt 2 · Material';title.textContent='Materialbereich auswählen';
-    body.classList.remove('tagelohnTypeChoices','tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
-    if(!materialCatalog.length){showEmptyMaterial('Material');return;}
-    materialCatalog.forEach(entry=>{
-      const count=flattenCatalogItems(entry).length;
-      makeChoice(entry.name,()=>{
-        category={name:entry.name,items:flattenCatalogItems(entry)};
-        diameter='';showMaterials();
-      },`${(entry.folders||[]).length} Ordner · ${count} Materialien`);
-    });
-  };
+  const showMaterialGroups=()=>{stage='materialGroups';step.textContent='Schritt 2 · Material';title.textContent='Materialbereich auswählen';body.classList.remove('tagelohnTypeChoices','tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';makeChoice('Kanal',showChannelTypes,'KG oder KG 2000');makeChoice('Schächte',showShaftTypes,'Hausanschlussschacht, Sickerschacht oder Uponorschacht');makeChoice('Sackware',()=>{category=materialCatalog.find(c=>/sackware/i.test(c.name||''));if(category)showMaterials();else showEmptyMaterial('Sackware');},'Materialien aus den Stammdaten');makeChoice('Schüttgüter',()=>{category=materialCatalog.find(c=>/schüttgut/i.test(c.name||''));if(category)showMaterials();else showEmptyMaterial('Schüttgüter');},'Materialien aus den Stammdaten');};
   const showEmptyMaterial=(n)=>{stage='materials';title.textContent=n;step.textContent='Material · Auswahl';body.innerHTML='<p class="hint">In den Stammdaten sind für diesen Bereich noch keine Materialien hinterlegt.</p>';};
   const showChannelTypes=()=>{stage='channel';step.textContent='Schritt 3 · Kanal';title.textContent='Kanal auswählen';body.classList.remove('tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';['KG','KG 2000'].forEach(n=>{const c=materialCatalog.find(x=>String(x.name||'').replace(/\\s+/g,'').toLowerCase()===n.replace(/\\s+/g,'').toLowerCase());makeChoice(n,()=>{const source=c||{name:n,items:[]};category={...source,name:n,items:[...(source.items||[]).filter(m=>!/^formteil$/i.test(String(m.name||''))),{name:'Formteil',unit:'Stk'}]};diameter='';showDiameter();},'Rohr und Formteile');});};
   const showCategories=()=>{stage='category';category=null;diameter='';step.textContent='Schritt 2 · Materialkategorie';title.textContent='Materialkategorie auswählen';body.classList.remove('tagelohnTypeChoices');body.classList.add('tagelohnCategoryChoices');back.style.display='inline-flex';body.innerHTML='';
