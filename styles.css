@@ -4930,3 +4930,20 @@ button[class*="Tile"] {
 .materialManagerScreen .materialFolderMaterials{display:block;width:100%;margin-top:12px}
 .materialManagerScreen .materialAdminPanel *{min-width:0}
 @media(max-width:600px){.materialManagerScreen .materialFolderControls .materialCreateGrid{grid-template-columns:1fr}.materialManagerScreen .materialAdminPanel{padding:18px!important}}
+
+/* v119: Material-Stammdaten als zweispaltige, bearbeitbare und sortierbare Kacheln */
+.materialManagerScreen .legacyMaterialPanel{display:none!important}
+.materialManagerScreen .materialFolderGrid.materialFolderMaterials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.materialManagerScreen .materialFolderTile,.materialManagerScreen .materialItemTile{position:relative;min-width:0}
+.materialManagerScreen .materialFolderOpen{min-height:112px;padding:14px 42px 14px 13px;}
+.materialManagerScreen .materialItemTile{min-height:88px;box-sizing:border-box;border:1px solid #d8e0ea;border-radius:15px;background:#f7f9fc;padding:14px 42px 13px 13px;display:flex;align-items:center;}
+.materialManagerScreen .materialItemTileText{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere}
+.materialManagerScreen .materialItemTileText b{font-size:15px;line-height:1.25;color:#263449}
+.materialManagerScreen .materialItemTileText small{font-size:13px;color:#77879d}
+.materialManagerScreen .materialTileEdit{position:absolute;right:7px;top:7px;width:29px;height:29px;border:0;border-radius:9px;background:#eaf2ff;color:#1683e8;font-size:19px;line-height:1;z-index:2}
+.materialManagerScreen .materialFolderDelete,.materialManagerScreen .materialItemDelete{position:absolute;right:7px;bottom:7px;width:27px;height:27px;border:0;border-radius:9px;background:#fff0ef;color:#c83a34;font-size:19px;line-height:1;z-index:2}
+.materialManagerScreen .materialFolderTile .materialFolderDelete{top:auto;bottom:7px}
+.materialManagerScreen .catalogSortableTile{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.materialManagerScreen .catalogSortableTile.materialRowDragging{cursor:grabbing}
+.materialManagerScreen .materialFolderGrid{align-items:stretch}
+@media(max-width:420px){.materialManagerScreen .materialFolderGrid.materialFolderMaterials{gap:8px}.materialManagerScreen .materialItemTile{min-height:82px;padding:11px 38px 11px 10px}.materialManagerScreen .materialItemTileText b{font-size:14px}}
