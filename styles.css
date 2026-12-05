@@ -4919,3 +4919,22 @@ button[class*="Tile"] {
 }
 
 .materialFolderCrumbs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.materialFolderCrumbs button{border:0;border-radius:12px;padding:9px 12px;background:var(--card,#f1f3f5);font-weight:650}.materialFolderGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.materialFolderTile{position:relative;min-width:0}.materialFolderOpen{width:100%;min-height:105px;border:1px solid var(--border,#ddd);border-radius:16px;background:var(--card,#f7f7f7);padding:14px 34px 14px 12px;text-align:left;display:flex;flex-direction:column;gap:6px}.materialFolderGlyph{font-size:23px;color:#d99a16}.materialFolderOpen small{opacity:.7}.materialFolderDelete{position:absolute;right:7px;top:7px;border:0;border-radius:50%;width:27px;height:27px}.materialFolderControls{display:grid;gap:10px;margin-top:18px}.materialFolderMaterials{margin-top:12px}@media(max-width:420px){.materialFolderGrid{gap:8px}.materialFolderOpen{padding:11px 30px 11px 10px}}
+
+/* Materialverwaltung: übersichtliche Einspalten-Ansicht */
+.materialManagerScreen .materialAdminPanel{max-width:100%;box-sizing:border-box}
+.materialManagerScreen .materialCategoryList{display:block!important;width:100%;margin-top:12px}
+.materialManagerScreen .materialFolderCrumbs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.materialManagerScreen .materialFolderGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin:0 0 20px}
+.materialManagerScreen .materialFolderOpen{min-height:86px;justify-content:center;padding:13px 36px 13px 14px}
+.materialManagerScreen .materialFolderOpen b{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.materialManagerScreen .materialFolderOpen small{font-size:13px;line-height:1.35}
+.materialManagerScreen .materialFolderControls{display:flex;flex-direction:column;gap:12px;margin:18px 0;padding:16px;background:#f7f9fc;border:1px solid #e5ebf2;border-radius:16px}
+.materialManagerScreen .materialFolderControls .materialSubheading{margin:0}
+.materialManagerScreen .materialFolderControls .materialFormRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}
+.materialManagerScreen .materialFolderControls .materialFormRow button{min-width:112px}
+.materialManagerScreen .materialFolderControls .materialCreateGrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(100px,1fr);gap:10px}
+.materialManagerScreen .materialFolderControls .materialSaveButton{width:100%;min-height:54px}
+.materialManagerScreen .materialFolderMaterials{width:100%;margin-top:10px}
+.materialManagerScreen .materialFolderMaterials:empty{display:none}
+.materialManagerScreen .materialManagerRow{width:100%;box-sizing:border-box}
+@media(max-width:600px){.materialManagerScreen .materialFolderGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.materialManagerScreen .materialFolderControls .materialFormRow,.materialManagerScreen .materialFolderControls .materialCreateGrid{grid-template-columns:1fr}.materialManagerScreen .materialAdminPanel{padding:18px!important}}

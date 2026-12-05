@@ -143,35 +143,11 @@
 </section>
 
 <section id="materialManager" class="screen materialManagerScreen">
-<div class="title"><div><h2>Materialverwaltung</h2><p class="materialPageIntro">Kategorien und Materialien zentral organisieren</p></div><button id="homeFromMaterials">Stammdaten</button></div>
+<div class="title"><div><h2>Materialverwaltung</h2><p class="materialPageIntro">Ordner und Materialien einfach verwalten</p></div><button id="homeFromMaterials">Stammdaten</button></div>
 <div class="panel materialAdminPanel">
-  <div class="materialSectionHeading">
-    <span class="materialSectionIcon">▦</span>
-    <div><h3>Materialkategorien</h3><p>Strukturiere deine Materialien in übersichtliche Gruppen.</p></div>
-  </div>
-  <div class="materialCategoryForm">
-    <label for="materialCategoryName">Neue Kategorie</label>
-    <div class="materialFormRow"><input id="materialCategoryName" placeholder="z. B. Schüttgüter, Rohre, Baustoffe" aria-label="Neue Materialkategorie"><button id="addMaterialCategory" class="primary saveManage">＋ Kategorie hinzufügen</button></div>
-  </div>
-  <div class="materialSubheading"><h4>Vorhandene Kategorien</h4><span class="materialSubtle">Zum Löschen das X verwenden</span></div>
-  <div id="materialCategoryList" class="materialCategoryList"></div>
-</div>
-<div class="panel materialAdminPanel">
-  <div class="materialSectionHeading">
-    <span class="materialSectionIcon materialIconBlue">▤</span>
-    <div><h3>Materialien</h3><p>Lege Materialien mit der passenden Abrechnungseinheit an.</p></div>
-  </div>
-  <div class="materialCategorySelectWrap"><label for="materialManagerCategory">Kategorie auswählen</label><select id="materialManagerCategory" aria-label="Kategorie auswählen"></select></div>
-  <div class="materialCreateBox">
-    <div class="materialSubheading"><h4>Neues Material anlegen</h4></div>
-    <div class="materialCreateGrid">
-      <label>Materialname<input id="materialName" placeholder="z. B. Füllsand" aria-label="Materialname"></label>
-      <label>Einheit<input id="materialUnit" placeholder="z. B. t, m³, Stück" aria-label="Einheit"></label>
-    </div>
-    <button id="addMaterial" class="primary saveManage materialSaveButton">Material speichern</button>
-  </div>
-  <div class="materialSubheading materialListHeading"><h4>Hinterlegte Materialien</h4></div>
-  <div id="materialManagerList"></div>
+  <div class="materialSectionHeading"><span class="materialSectionIcon">▦</span><div><h3>Materialbereiche</h3><p>Öffne einen Bereich, um Unterordner und Materialien zu verwalten.</p></div></div>
+  <div class="materialCategoryForm"><label for="materialCategoryName">Neuen Materialbereich anlegen</label><div class="materialFormRow"><input id="materialCategoryName" placeholder="z. B. Kanal, Schächte, Schüttgüter" aria-label="Neuer Materialbereich"><button id="addMaterialCategory" class="primary saveManage">＋ Bereich hinzufügen</button></div></div>
+  <div class="materialSubheading"><h4>Deine Materialbereiche</h4></div><div id="materialCategoryList" class="materialCategoryList"></div>
 </div>
 </section>
 
