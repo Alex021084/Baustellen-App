@@ -2053,7 +2053,7 @@ async function createPdf(options={}){
       return {material:match?match[1].trim():raw,quantity:match?`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`:''};
     };
     const wrapMaterialText=(font,text,maxWidth,size)=>{
-      const words=String(text||'').split(/\\s+/).filter(Boolean);
+      const words=String(text||'').split(/\s+/).filter(Boolean);
       const lines=[]; let line='';
       for(const word of words){
         const candidate=line?line+' '+word:word;
