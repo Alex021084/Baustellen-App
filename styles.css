@@ -4791,3 +4791,48 @@ button[class*="Tile"] {
 }
 .appNoticeDialog button:active { transform: scale(.985); }
 @keyframes appNoticeIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+
+/* V91: Kachelbreite automatisch an Handy und Tablet anpassen */
+@media (max-width: 600px) {
+  #home.startScreen.active .startChoices,
+  #managementHome .managementCards {
+    width: calc(100vw - 32px) !important;
+    max-width: 560px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  #home.startScreen.active .startChoice,
+  #managementHome .managementCards > .card {
+    width: 100% !important;
+  }
+  #home.startScreen.active .startChoice b,
+  #managementHome .managementCards > .card b {
+    font-size: 17px !important;
+  }
+  #managementHome .managementCards > .card small {
+    font-size: 14px !important;
+  }
+}
+
+@media (min-width: 601px) {
+  #home.startScreen.active .startChoices,
+  #managementHome .managementCards {
+    width: 75vw !important;
+    max-width: 900px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  #home.startScreen.active .startChoice,
+  #managementHome .managementCards > .card {
+    width: 100% !important;
+  }
+  #home.startScreen.active .startChoice b,
+  #managementHome .managementCards > .card b {
+    font-size: 21px !important;
+  }
+  #home.startScreen.active .startChoice small,
+  #managementHome .managementCards > .card small {
+    font-size: 16px !important;
+  }
+}
