@@ -820,15 +820,21 @@ function renderProjectSelect(selectedProject=''){
   const id=$('contractorSelect')?.value;
   const c=customers.find(x=>x.id===id);
   const projects=Array.isArray(c?.projects)?c.projects:[];
-  select.innerHTML='<option value=""></option>'+projects.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('')+'<option value="__manual__">＋ Neues Bauvorhaben eingeben</option>';
-  if(selectedProject&&projects.includes(selectedProject)){select.value=selectedProject;manual.value=selectedProject;manual.style.display='none';}
-  else if(selectedProject){select.value='__manual__';manual.value=selectedProject;manual.style.display='block';}
-  else {select.value='';manual.value='';manual.style.display=projects.length?'none':'block';}
+  // Im Tagelohn-Auswahlfeld nur bereits angelegte Bauvorhaben anbieten.
+  // Neue Bauvorhaben werden ausschließlich über „Kunden verwalten“ angelegt.
+  const available=[...projects];
+  // Bereits gespeicherte ältere/freie Einträge bleiben beim Bearbeiten auswählbar,
+  // erzeugen aber keine zusätzliche Aktion „Neues Bauvorhaben eingeben“.
+  if(selectedProject && !available.includes(selectedProject)) available.push(selectedProject);
+  select.innerHTML='<option value=""></option>'+available.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  select.value=selectedProject&&available.includes(selectedProject)?selectedProject:'';
+  manual.value=select.value;
+  manual.style.display='none';
 }
 function projectChanged(){
   const v=$('projectSelect').value;
-  if(v==='__manual__'){$('project').style.display='block';$('project').focus();return;}
-  $('project').value=v; $('project').style.display='none';
+  $('project').value=v;
+  $('project').style.display='none';
 }
 function customerChanged(){
   const id=$('contractorSelect').value;
@@ -1330,7 +1336,7 @@ function fill(r){
     // Kein alter Bauvorhaben-Text und keine alte Auswahl übernehmen.
     const projectSelect=$('projectSelect');
     if(projectSelect){
-      projectSelect.innerHTML='<option value=""></option><option value="__manual__">＋ Neues Bauvorhaben eingeben</option>';
+      projectSelect.innerHTML='<option value=""></option>';
       projectSelect.value='';
     }
     $('project').style.display='block';
