@@ -2052,12 +2052,32 @@ async function createPdf(options={}){
       const match=raw.match(/^(.*?)\s*[–—-]\s*(\d+(?:[.,]\d+)?)\s*([\p{L}]+)?\s*$/u);
       return {material:match?match[1].trim():raw,quantity:match?`${match[2].replace('.',',')}${match[3]?' '+match[3]:''}`:''};
     };
-    if(materialRows.length<=10){
-      materialRows.forEach((entry,i)=>{
-        const {material,quantity}=parseMaterialRow(entry);
-        const y=contentTop-i*14;
-        if(quantity) drawWrapped(page,normal,quantity,355,y,38,9.2,1,1);
-        drawWrapped(page,normal,material,398,y,152,9.2,1,2);
+    const wrapMaterialText=(font,text,maxWidth,size)=>{
+      const words=String(text||'').split(/\\s+/).filter(Boolean);
+      const lines=[]; let line='';
+      for(const word of words){
+        const candidate=line?line+' '+word:word;
+        if(font.widthOfTextAtSize(candidate,size)<=maxWidth) line=candidate;
+        else { if(line) lines.push(line); line=word; }
+      }
+      if(line) lines.push(line);
+      return lines.length?lines:[''];
+    };
+    const mainMaterialEntries=materialRows.map(entry=>{
+      const parsed=parseMaterialRow(entry);
+      return {...parsed,lines:wrapMaterialText(normal,parsed.material,152,9.2)};
+    });
+    const mainMaterialLineCount=mainMaterialEntries.reduce((sum,item)=>sum+item.lines.length,0);
+    let materialAppendixPageCount=0;
+    if(mainMaterialLineCount<=10){
+      let lineOffset=0;
+      mainMaterialEntries.forEach(item=>{
+        const y=contentTop-lineOffset*12.5;
+        if(item.quantity) drawWrapped(page,normal,item.quantity,355,y,38,9.2,1,1);
+        item.lines.forEach((line,lineIndex)=>{
+          page.drawText(line,{x:398,y:y-lineIndex*12.5,size:9.2,font:normal});
+        });
+        lineOffset+=item.lines.length;
       });
     }else{
       // Nur den Inhalt der Materialspalte abdecken, die Tabellenüberschrift bleibt erhalten.
@@ -2074,11 +2094,27 @@ async function createPdf(options={}){
 
       const logoBytes=await fetch('dahlmann-erdbau-logo.jpg',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Firmenlogo für Materialliste nicht gefunden');return r.arrayBuffer()});
       const logo=await pdf.embedJpg(logoBytes);
-      const listCapacity=32;
-      const listPages=Math.ceil(materialRows.length/listCapacity);
-      for(let offset=0;offset<materialRows.length;offset+=listCapacity){
+      const appendixEntries=materialRows.map(entry=>{
+        const parsed=parseMaterialRow(entry);
+        const lines=wrapMaterialText(normal,parsed.material,Math.max(100,W-234),9.2);
+        return {...parsed,lines};
+      });
+      const materialAppendixChunks=[];
+      let currentChunk=[],currentHeight=0;
+      appendixEntries.forEach((item,index)=>{
+        const rowHeight=Math.max(17,item.lines.length*11.5+6);
+        if(currentChunk.length && currentHeight+rowHeight>555){
+          materialAppendixChunks.push(currentChunk);
+          currentChunk=[]; currentHeight=0;
+        }
+        currentChunk.push({...item,position:index+1,rowHeight});
+        currentHeight+=rowHeight;
+      });
+      if(currentChunk.length)materialAppendixChunks.push(currentChunk);
+      materialAppendixPageCount=materialAppendixChunks.length;
+      materialAppendixChunks.forEach((chunk,pageIndex)=>{
         const listPage=pdf.addPage([W,H]);
-        const pageNo=Math.floor(offset/listCapacity)+1;
+        const pageNo=pageIndex+1;
         listPage.drawText('Materialliste',{x:54,y:H-75,size:21,font:bold});
         listPage.drawImage(logo,{x:W-180,y:H-145,width:112,height:81});
         listPage.drawText(`Zum Tagelohnnachweis vom ${shortDate(data.date)}`,{x:54,y:H-105,size:10,font:bold});
@@ -2089,25 +2125,27 @@ async function createPdf(options={}){
         listPage.drawText('Menge',{x:100,y:H-193,size:9,font:bold});
         listPage.drawText('Material / Bezeichnung',{x:180,y:H-193,size:9,font:bold});
         listPage.drawLine({start:{x:54,y:H-201},end:{x:W-54,y:H-201},thickness:0.7,color:rgb(0.72,0.76,0.81)});
-        const chunk=materialRows.slice(offset,offset+listCapacity);
-        chunk.forEach((entry,i)=>{
-          const {material,quantity}=parseMaterialRow(entry);
-          const y=H-220-i*17;
-          listPage.drawText(String(offset+i+1),{x:58,y,size:8.8,font:normal});
-          if(quantity)drawWrapped(listPage,normal,quantity,100,y,65,8.8,1,1);
-          drawWrapped(listPage,normal,material,180,y,Math.max(100,W-234),8.8,1,2);
-          if(i%2===1)listPage.drawLine({start:{x:54,y:y-5},end:{x:W-54,y:y-5},thickness:0.25,color:rgb(0.88,0.89,0.91)});
+        let usedHeight=0;
+        chunk.forEach((item,i)=>{
+          const y=H-220-usedHeight;
+          listPage.drawText(String(item.position),{x:58,y,size:8.8,font:normal});
+          if(item.quantity)drawWrapped(listPage,normal,item.quantity,100,y,65,8.8,1,1);
+          item.lines.forEach((line,lineIndex)=>{
+            listPage.drawText(line,{x:180,y:y-lineIndex*11.5,size:9.2,font:normal});
+          });
+          usedHeight+=item.rowHeight;
+          listPage.drawLine({start:{x:54,y:y-item.rowHeight+4},end:{x:W-54,y:y-item.rowHeight+4},thickness:0.25,color:rgb(0.88,0.89,0.91)});
         });
         listPage.drawLine({start:{x:54,y:52},end:{x:W-54,y:52},thickness:0.6,color:rgb(0.75,0.79,0.83)});
-        listPage.drawText(`Materialliste · Seite ${pageNo} von ${listPages}`,{x:54,y:35,size:8,font:normal});
+        listPage.drawText(`Materialliste · Seite ${pageNo} von ${materialAppendixChunks.length}`,{x:54,y:35,size:8,font:normal});
         listPage.drawText(`Tagelohnnachweis · ${shortDate(data.date)}`,{x:W-210,y:35,size:8,font:normal});
-      }
+      });
     }
     if(data.signature&&data.signature.length>100){
       const sigPng=await pdf.embedPng(data.signature);
       page.drawImage(sigPng,{x:54,y:70,width:190,height:70,opacity:1});
     }
-    const expectedPdfPages=1+(materialRows.length>10?Math.ceil(materialRows.length/32):0);
+    const expectedPdfPages=1+materialAppendixPageCount;
     if(pdf.getPageCount()!==expectedPdfPages){
       throw new Error(`PDF unvollständig: Erwartet wurden ${expectedPdfPages} Seiten, erstellt wurden ${pdf.getPageCount()}.`);
     }
