@@ -2134,7 +2134,7 @@ async function createPdf(options={}){
             listPage.drawText(line,{x:180,y:y-lineIndex*11.5,size:9.2,font:normal});
           });
           usedHeight+=item.rowHeight;
-          listPage.drawLine({start:{x:54,y:y-item.rowHeight+4},end:{x:W-54,y:y-item.rowHeight+4},thickness:0.25,color:rgb(0.88,0.89,0.91)});
+          // Keine Trennlinie zwischen den einzelnen Materialpositionen.
         });
         listPage.drawLine({start:{x:54,y:52},end:{x:W-54,y:52},thickness:0.6,color:rgb(0.75,0.79,0.83)});
         listPage.drawText(`Materialliste · Seite ${pageNo} von ${materialAppendixChunks.length}`,{x:54,y:35,size:8,font:normal});
