@@ -2,6 +2,35 @@
 
 const $=x=>document.getElementById(x);
 
+// Einheitlicher, eigener Hinweisdialog für alle Info- und Fehlermeldungen.
+(function installAppNotice(){
+  const nativeAlert = window.alert.bind(window);
+  let overlay = null;
+  window.alert = function(message){
+    try {
+      if (overlay) overlay.remove();
+      overlay = document.createElement('div');
+      overlay.className = 'appNoticeOverlay';
+      overlay.innerHTML = `
+        <section class="appNoticeDialog" role="alertdialog" aria-modal="true" aria-labelledby="appNoticeTitle" aria-describedby="appNoticeMessage">
+          <div class="appNoticeIcon" aria-hidden="true">!</div>
+          <h2 id="appNoticeTitle">Hinweis</h2>
+          <p id="appNoticeMessage"></p>
+          <button type="button" id="appNoticeOk">Alles klar</button>
+        </section>`;
+      overlay.querySelector('#appNoticeMessage').textContent = String(message ?? 'Bitte prüfe deine Eingabe.');
+      const close = () => { overlay?.remove(); overlay = null; };
+      overlay.querySelector('#appNoticeOk').addEventListener('click', close);
+      overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+      document.body.append(overlay);
+      overlay.querySelector('#appNoticeOk').focus();
+    } catch (error) {
+      console.error('Hinweisdialog konnte nicht angezeigt werden:', error);
+      nativeAlert(String(message ?? 'Hinweis'));
+    }
+  };
+})();
+
 // Zuverlässige Bedienung der Tagelohn-Prüf- und Unterschriftsansicht.
 // Die Aktionen werden zentral im Capture-Handler verarbeitet, bevor ältere
 // Einzelhandler oder Browser-Formularverhalten dazwischenfunken.
