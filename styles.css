@@ -4846,3 +4846,10 @@ button[class*="Tile"] {
 .weatherHelpOverlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.62)}
 .weatherHelpDialog{width:min(100%,480px);max-height:88dvh;overflow:auto;background:#fff;border:1px solid #e3b2b2;border-radius:20px;padding:22px 20px 18px;box-shadow:0 18px 60px rgba(0,0,0,.28);color:#202b36}
 .weatherHelpMark{width:36px;height:36px;font-size:24px;margin-bottom:12px}.weatherHelpDialog h2{margin:0 0 9px;font-size:20px}.weatherHelpDialog p,.weatherHelpDialog li{font-size:14px;line-height:1.5}.weatherHelpDialog ol{padding-left:22px}.weatherHelpDialog li{margin:8px 0}.weatherHelpNote{padding:10px 12px;border-radius:10px;background:#fff5f5;color:#7f3030}.weatherHelpActions{display:flex;justify-content:flex-end;margin-top:16px}.weatherHelpActions button{border:0;border-radius:10px;background:#c62828;color:#fff;padding:11px 20px;font-weight:800;font-size:15px}
+
+
+/* v95: Link zum Öffnen der Safari-Einstellungen aus der Wetterhilfe */
+.weatherSettingsLink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #b91c1c;border-radius:10px;background:#b91c1c;color:#fff!important;text-decoration:none!important;font-size:14px;font-weight:800;line-height:1.2;text-align:center;box-sizing:border-box}
+.weatherSettingsLink:active{background:#991b1b}
+.weatherHelpActions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.weatherHelpActions #weatherHelpClose{min-height:44px}

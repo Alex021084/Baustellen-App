@@ -2,7 +2,7 @@
 <html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a84ff"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><title>Baustellen-App</title>
-<link rel="stylesheet" href="styles.css?v=custom-notice-v90"></head><body>
+<link rel="stylesheet" href="styles.css?v=weather-settings-link-v95"></head><body>
 <header><div><small>Baustelle</small><h1>Tagelohnnachweis</h1></div><button id="new">＋</button></header>
 <main>
 <section id="home" class="screen active startScreen">
@@ -267,11 +267,11 @@
 <div id="list"></div>
 </section>
 </main>
-<div id="weatherLocationHelp" class="weatherHelpOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="weatherHelpTitle"><div class="weatherHelpDialog"><div class="weatherHelpMark">!</div><h2 id="weatherHelpTitle">Standort für Wetterdaten erlauben</h2><p>Da die Freigabe zuvor abgelehnt wurde, muss sie direkt in den Geräteeinstellungen geändert werden.</p><ol><li>Öffne auf dem iPhone <strong>Einstellungen</strong>.</li><li>Gehe zu <strong>Apps → Safari → Standort</strong>.</li><li>Wähle <strong>Fragen</strong> oder <strong>Erlauben</strong>. Prüfe bei Bedarf auch die Website-Einstellungen in Safari.</li><li>Kehre zur Baustellen-App zurück und lade den Tagesbericht erneut.</li></ol><p class="weatherHelpNote">Hinweis: Als Website kann die App die iOS-Einstellungen nicht zuverlässig direkt öffnen. Diese Anleitung führt dich zum richtigen Menü.</p><div class="weatherHelpActions"><button id="weatherHelpClose" type="button">Alles klar</button></div></div></div>
+<div id="weatherLocationHelp" class="weatherHelpOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="weatherHelpTitle"><div class="weatherHelpDialog"><div class="weatherHelpMark">!</div><h2 id="weatherHelpTitle">Standort für Wetterdaten erlauben</h2><p>Da die Freigabe zuvor abgelehnt wurde, muss sie direkt in den Geräteeinstellungen geändert werden.</p><ol><li>Öffne auf dem iPhone <strong>Einstellungen</strong>.</li><li>Gehe zu <strong>Apps → Safari → Standort</strong>.</li><li>Wähle <strong>Fragen</strong> oder <strong>Erlauben</strong>. Prüfe bei Bedarf auch die Website-Einstellungen in Safari.</li><li>Kehre zur Baustellen-App zurück und lade den Tagesbericht erneut.</li></ol><p class="weatherHelpNote">Über den folgenden Link versuchen wir, die Safari-Einstellungen direkt zu öffnen. Falls dein iPhone den Sprung nicht zulässt, nutze bitte den oben beschriebenen Weg über die Einstellungen-App.</p><div class="weatherHelpActions"><a id="weatherOpenSettings" class="weatherSettingsLink" href="App-prefs:root=Safari">iPhone-Einstellungen öffnen</a><button id="weatherHelpClose" type="button">Alles klar</button></div></div></div>
 <nav id="appNav">
   <button id="navStart" type="button">⌂<small>Startseite</small></button>
   <button id="navBack" type="button">‹<small>Zurück</small></button>
 </nav>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="app.js?v=weather-settings-help-v93"></script></body></html>
+<script src="app.js?v=weather-settings-link-v95"></script></body></html>
