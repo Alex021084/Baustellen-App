@@ -630,7 +630,7 @@ function renderMaterialManager(){
   const del=document.createElement('button');del.type='button';del.className='materialItemDelete';del.textContent='×';del.title='Material löschen';del.onclick=()=>{node.items.splice(index,1);persistMaterialCatalog();renderMaterialManager()};
   tile.append(identity,edit,del);list.append(tile);attachCatalogTileSort(tile,node.items,list);
  });
- host.querySelector('#materialCreateFolder').onclick=()=>{const input=host.querySelector('#materialNewFolder'),name=input.value.trim();if(!name)return;node.folders=node.folders||[];if(node.folders.some(x=>x.name.toLowerCase()===name.toLowerCase())){alert('Diesen Ordner gibt es bereits.');return;}node.folders.push({name,folders:[],items:[]});persistMaterialCatalog();renderMaterialManager()};
+ host.querySelector('#materialCreateFolder').onclick=()=>{const input=host.querySelector('#materialNewFolder'),name=input.value.trim();if(!name)return;node.folders=node.folders||[];if(node.folders.some(x=>x.name.toLowerCase()===name.toLowerCase())){alert('Diesen Ordner gibt es bereits.');return;}const created={name,folders:[],items:[]};if(/^DN\s*\d+/i.test(name)&&materialManagerPath.some(part=>/^kg(?:\s*2000)?$/i.test(String(part).trim())))seedSharedKgDnFolder(created);node.folders.push(created);persistMaterialCatalog();renderMaterialManager()};
  host.querySelector('#materialAddInFolder').onclick=()=>{const name=host.querySelector('#materialName').value.trim(),unit=host.querySelector('#materialUnit').value.trim();if(!name){alert('Bitte einen Materialnamen eingeben.');return;}node.items=node.items||[];node.items.push({name,unit:unit||'Stk'});persistMaterialCatalog();renderMaterialManager()};
 }
 function renderMaterialManagerList(){renderMaterialManager();}
@@ -774,6 +774,36 @@ function moveCatalogRootsInto(parentName,names){
 }
 moveCatalogRootsInto('Kanal',['KG','KG 2000']);
 moveCatalogRootsInto('Schächte',['Hausanschlussschacht','Sickerschacht','Uponorschacht']);
+
+// Gemeinsame Grundausstattung für jede DN-Größe in KG und KG 2000.
+const sharedKgDnMaterials=[
+ ['Rohr','m'],['Bogen 15°','Stk'],['Bogen 30°','Stk'],['Bogen 45°','Stk'],['Bogen 87°','Stk'],
+ ['Überschiebmuffe','Stk'],['Doppelmuffe','Stk'],['Abzweiger 45°','Stk'],['Abzweiger 87°','Stk'],
+ ['Reduzierung','Stk'],['Muffenstopfen','Stk'],['Kappe','Stk'],['Übergang KGUSM','Stk'],
+ ['Übergang KGUS','Stk'],['Ersatzdichtung','Stk'],['Gleitmittel','Stk']
+];
+function seedSharedKgDnFolder(folder){
+ folder.folders=Array.isArray(folder.folders)?folder.folders:[];
+ folder.items=Array.isArray(folder.items)?folder.items:[];
+ sharedKgDnMaterials.forEach(([name,unit])=>{
+  const existing=folder.items.find(item=>String(item.name||'').trim().toLowerCase()===name.toLowerCase());
+  if(existing) existing.unit=unit;
+  else folder.items.push({name,unit});
+ });
+}
+function seedKgDnFolders(node){
+ (node.folders||[]).forEach(folder=>{
+  if(/^DN\s*\d+/i.test(String(folder.name||'').trim())) seedSharedKgDnFolder(folder);
+  seedKgDnFolders(folder);
+ });
+}
+function seedAllKgDnFolders(){
+ const kanal=materialCatalog.find(x=>String(x.name||'').trim().toLowerCase()==='kanal');
+ (kanal?.folders||[]).forEach(branch=>{
+  if(/^kg(?:\s*2000)?$/i.test(String(branch.name||'').trim())) seedKgDnFolders(branch);
+ });
+}
+seedAllKgDnFolders();
 localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog);
 function persistMaterialCatalog(){localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog)}
 function persistEmployees(){localStorage.tagelohnEmployees=JSON.stringify(employees)}
