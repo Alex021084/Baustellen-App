@@ -787,7 +787,19 @@ moveCatalogRootsInto('Schächte',['Hausanschlussschacht','Sickerschacht','Uponor
  };
  const replaceItems=(categoryName,items)=>{
   const cat=findCatalogCategory(materialCatalog,categoryName);
-  if(cat)cat.items=items.map(([name,unit])=>({name,unit}));
+  if(!cat)return;
+  const makeItems=()=>items.map(([name,unit])=>({name,unit}));
+  // Schachtmaterialien gehören in die jeweilige DN-Auswahl, nicht nur in den übergeordneten Schachtordner.
+  const dnFolders=[];
+  const collectDnFolders=(node)=>{
+   (node.folders||[]).forEach(folder=>{
+    if(/^DN\s*\d+/i.test(String(folder.name||'').trim())) dnFolders.push(folder);
+    collectDnFolders(folder);
+   });
+  };
+  collectDnFolders(cat);
+  if(dnFolders.length) dnFolders.forEach(folder=>{folder.items=makeItems();});
+  else cat.items=makeItems();
  };
  replaceItems('Hausanschlussschacht',[
   ['Bodenteil mit Gerinne','Stk'],['Bodenteil geschlossen','Stk'],['Ring 25 cm','Stk'],['Ring 50 cm','Stk'],
