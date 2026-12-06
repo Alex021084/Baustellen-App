@@ -1311,7 +1311,12 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
   const title=modal.querySelector('#tagelohnMaterialPopupTitle'),step=modal.querySelector('#tagelohnMaterialStep'),body=modal.querySelector('#tagelohnMaterialBody'),back=modal.querySelector('#tagelohnMaterialBack');
   let category=null,diameter='',selectedUnit='Stk',stage='type',pending=[],activeQty=null;
   const close=()=>{modal.classList.remove('open');document.getElementById('tagelohnGlobalNumpad')?.remove();activeQty=null;};
-  const addSelectedEntry=(label)=>{if(typeof onMaterialSelected==='function')onMaterialSelected(label);else item('materials',label);};
+  const addSelectedEntry=(label)=>{
+    // Der allgemeine Ordnername „Schächte“ ist in der fertigen Bezeichnung redundant.
+    // Den konkreten Schachttyp (z. B. Hausanschlussschacht) behalten wir bei.
+    const cleanLabel=String(label||'').replace(/^\\s*Schächte\\s*(?:[·>:/-]\\s*)?/i,'').trim();
+    if(typeof onMaterialSelected==='function')onMaterialSelected(cleanLabel);else item('materials',cleanLabel);
+  };
   const makeChoice=(label,action,detail='')=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.innerHTML=`<span>${esc(label)}</span>${detail?`<small>${esc(detail)}</small>`:''}`;b.onclick=action;body.append(b);};
   const filterChoices=()=>{};
   const showType=()=>{stage='type';category=null;diameter='';pending=[];step.textContent='Schritt 1 · Art auswählen';title.textContent='Was möchtest du hinzufügen?';body.classList.remove('tagelohnCategoryChoices');body.classList.add('tagelohnTypeChoices');back.style.display='none';body.innerHTML='';makeChoice('Material',showMaterialGroups,'Kanal, Schächte, Sackware und Schüttgüter');makeChoice('Sonstige Leistung',showOtherService,'Arbeitsleistung oder freie Position eingeben');};
