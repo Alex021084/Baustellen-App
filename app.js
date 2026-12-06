@@ -610,7 +610,7 @@ function renderMaterialManager(){
  const node=getMaterialManagerNode();host.innerHTML='';
  const crumbs=document.createElement('div');crumbs.className='materialFolderCrumbs';
  const root=document.createElement('button');root.type='button';root.textContent='Materialverwaltung';root.onclick=()=>{materialManagerPath=[];renderMaterialManager()};crumbs.append(root);
- let trail=[];materialManagerPath.forEach(name=>{trail.push(name);const b=document.createElement('button');b.type='button';b.textContent='› '+name;b.onclick=()=>{materialManagerPath=trail.slice();renderMaterialManager()};crumbs.append(b)});host.append(crumbs);
+ let trail=[];materialManagerPath.forEach(name=>{trail.push(name);const targetPath=trail.slice();const b=document.createElement('button');b.type='button';b.textContent='› '+name;b.onclick=()=>{materialManagerPath=targetPath.slice();renderMaterialManager()};crumbs.append(b)});host.append(crumbs);
  const tiles=document.createElement('div');tiles.className='materialFolderGrid';
  (node.folders||[]).forEach((folder,index)=>{
   const tile=document.createElement('div');tile.className='materialFolderTile catalogSortableTile';tile._catalogItem=folder;
@@ -1362,7 +1362,18 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
     category.items.forEach(m=>{const row=document.createElement('div');row.className='tagelohnMaterialArticle';const name=document.createElement('div');name.className='tagelohnMaterialArticleName';name.textContent=m.name;const unit=document.createElement('small');unit.textContent=m.unit||'Stk';name.append(unit);const qty=document.createElement('input');qty.type='text';qty.readOnly=true;qty.inputMode='none';qty.placeholder='Menge';qty.value='';qty.setAttribute('aria-label',`Menge für ${m.name}`);qty.addEventListener('click',()=>openKeypad(qty));row.append(name,qty);list.append(row);});
     body.append(list);const footer=document.createElement('div');footer.className='tagelohnMaterialBatchFooter';footer.innerHTML='<span class="tagelohnMaterialBatchCount">Noch keine Mengen eingetragen</span><button type="button" class="primary" id="tagelohnMaterialBatchAdd">Hinzufügen</button>';body.append(footer);
     footer.querySelector('#tagelohnMaterialBatchAdd').onclick=()=>{const entries=[...list.querySelectorAll('.tagelohnMaterialArticle')].map((row,i)=>({name:category.items[i].name,unit:category.items[i].unit||'Stk',qty:row.querySelector('input').value.trim()})).filter(x=>x.qty);if(!entries.length){alert('Bitte gib zuerst mindestens eine Menge ein.');return;}for(const x of entries){const normalized=x.qty.replace(',','.');if(!Number.isFinite(Number(normalized))||Number(normalized)<=0){alert(`Bitte prüfe die Menge für ${x.name}.`);return;}}
-      entries.forEach(x=>{const amount=String(Number(x.qty.replace(',','.'))).replace('.',',');addSelectedEntry(`${x.name}${diameter?' · '+diameter:''} – ${amount} ${x.unit}`);});close();};
+      // Den Materialpfad in die Bezeichnung übernehmen, damit die PDF
+      // auch ohne sichtbare Ordnerstruktur eindeutig bleibt (z. B. KG Bogen 45° DN 110).
+      const folderPath=[...catalogNavStack.slice(1).map(node=>String(node.name||'').trim()),String(category.name||'').trim()].filter(Boolean);
+      const pathWithoutRoot=folderPath.length?folderPath:[];
+      const materialPrefix=pathWithoutRoot[0]||'';
+      const materialSuffix=pathWithoutRoot.slice(1).join(' ');
+      entries.forEach(x=>{
+        const amount=String(Number(x.qty.replace(',','.'))).replace('.',',');
+        const cleanName=String(x.name||'').replace(/\s+Grad\b/gi,'°').replace(/(\d)\s*°/g,'$1°').trim();
+        const label=[materialPrefix,cleanName,materialSuffix].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+        addSelectedEntry(`${label} – ${amount} ${x.unit}`);
+      });close();};
     list.addEventListener('input',()=>{const n=[...list.querySelectorAll('input')].filter(x=>x.value.trim()).length;footer.querySelector('span').textContent=n?`${n} Artikel mit Menge ausgewählt`:'Noch keine Mengen eingetragen';});
   };
 
