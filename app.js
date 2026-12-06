@@ -879,6 +879,26 @@ function seedAllKgDnFolders(){
 }
 seedAllKgDnFolders();
 
+// KG 2000 erhält exakt dieselben DN-Auswahlordner wie KG.
+{
+ const kanal=materialCatalog.find(x=>String(x.name||'').trim().toLowerCase()==='kanal');
+ const kg=kanal?.folders?.find(x=>/^kg$/i.test(String(x.name||'').trim()));
+ const kg2000=kanal?.folders?.find(x=>/^kg\s*2000$/i.test(String(x.name||'').trim()));
+ if(kg && kg2000){
+  kg.folders=Array.isArray(kg.folders)?kg.folders:[];
+  kg2000.folders=Array.isArray(kg2000.folders)?kg2000.folders:[];
+  const dnNames=kg.folders.filter(x=>/^DN\s*\d+/i.test(String(x.name||'').trim())).map(x=>String(x.name).trim());
+  dnNames.forEach(dn=>{
+   let target=kg2000.folders.find(x=>String(x.name||'').trim().toLowerCase()===dn.toLowerCase());
+   if(!target){target={name:dn,folders:[],items:[]};kg2000.folders.push(target);}
+   seedSharedKgDnFolder(target);
+   target.items=target.items.filter(item=>String(item.name||'').trim().toLowerCase()!=='gleitmittel');
+  });
+  // Auf der KG-2000-Hauptebene dürfen keine Materialien stehen.
+  kg2000.items=[];
+ }
+}
+
 // Gleitmittel liegt zentral unter "Kanal > KG Zubehör", nicht mehr in KG-/KG-2000-DN-Ordnern.
 {
  const kanal=materialCatalog.find(x=>String(x.name||'').trim().toLowerCase()==='kanal');
