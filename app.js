@@ -1314,7 +1314,9 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
   const addSelectedEntry=(label)=>{
     // Der allgemeine Ordnername „Schächte“ ist in der fertigen Bezeichnung redundant.
     // Den konkreten Schachttyp (z. B. Hausanschlussschacht) behalten wir bei.
-    const cleanLabel=String(label||'').replace(/^\\s*Schächte\\s*(?:[·>:/-]\\s*)?/i,'').trim();
+    const cleanLabel=String(label||'')
+      .replace(/^\s*(?:(?:Schächte|Sackware|Schüttgüter|Schuettgueter)\s*(?:[·>:/-]\s*)?)+/i,'')
+      .trim();
     if(typeof onMaterialSelected==='function')onMaterialSelected(cleanLabel);else item('materials',cleanLabel);
   };
   const makeChoice=(label,action,detail='')=>{const b=document.createElement('button');b.type='button';b.className='serviceChoiceButton';b.innerHTML=`<span>${esc(label)}</span>${detail?`<small>${esc(detail)}</small>`:''}`;b.onclick=action;body.append(b);};
