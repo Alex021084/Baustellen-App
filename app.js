@@ -818,6 +818,24 @@ moveCatalogRootsInto('Schächte',['Hausanschlussschacht','Sickerschacht','Uponor
   ['Auflagering 4 cm','Stk'],['Auflagering 6 cm','Stk'],['Auflagering 8 cm','Stk'],['Auflagering 10 cm','Stk'],
   ['Auflagering 12 cm','Stk'],['Drainageflies','qm'],['Drainagekiesel','to'],['Drainagekiesel','cbm'],['Drainagerohr','m']
  ]);
+ // Sickerschacht ebenfalls nach DN aufteilen: DN 800 und DN 1000 auswählbar.
+ {
+  const sickerschacht=findCatalogCategory(materialCatalog,'Sickerschacht');
+  if(sickerschacht){
+   sickerschacht.folders=Array.isArray(sickerschacht.folders)?sickerschacht.folders:[];
+   ['DN 800','DN 1000'].forEach(dn=>{
+    let folder=sickerschacht.folders.find(x=>String(x.name||'').trim().toLowerCase()===dn.toLowerCase());
+    if(!folder){folder={name:dn,folders:[],items:[]};sickerschacht.folders.push(folder);}
+    folder.items=[
+     ['Sickerring 25 cm','Stk'],['Sickerring 50 cm','Stk'],['Konus 30 cm','Stk'],['Konus 60 cm','Stk'],
+     ['Abdeckung Kl. D','Stk'],['Abdeckung Kl. C','Stk'],['Abdeckung Kl. B','Stk'],['Abdeckung Kl. A','Stk'],
+     ['Auflagering 4 cm','Stk'],['Auflagering 6 cm','Stk'],['Auflagering 8 cm','Stk'],['Auflagering 10 cm','Stk'],
+     ['Auflagering 12 cm','Stk'],['Drainageflies','qm'],['Drainagekiesel','to'],['Drainagekiesel','cbm'],['Drainagerohr','m']
+    ].map(([name,unit])=>({name,unit}));
+   });
+   sickerschacht.items=[];
+  }
+ }
  replaceItems('Uponorschacht',[
   ['Schachtboden DN 400 · 1 Zulauf DN 150','Stk'],['Schachtboden DN 400 · 3 Zuläufe DN 100','Stk'],
   ['Schachtboden DN 400 · 3 Zuläufe DN 150','Stk'],['Steigrohr 50 cm','Stk'],['Steigrohr 80 cm','Stk'],
