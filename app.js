@@ -775,6 +775,37 @@ function moveCatalogRootsInto(parentName,names){
 moveCatalogRootsInto('Kanal',['KG','KG 2000']);
 moveCatalogRootsInto('Schächte',['Hausanschlussschacht','Sickerschacht','Uponorschacht']);
 
+// Vom Nutzer festgelegte Schacht-Grundsortimente und Sackware.
+{
+ const replaceItems=(categoryName,items)=>{
+  const cat=materialCatalog.find(x=>String(x.name||'').trim().toLowerCase()===categoryName.toLowerCase());
+  if(cat)cat.items=items.map(([name,unit])=>({name,unit}));
+ };
+ replaceItems('Hausanschlussschacht',[
+  ['Bodenteil mit Gerinne','Stk'],['Bodenteil geschlossen','Stk'],['Ring 25 cm','Stk'],['Ring 50 cm','Stk'],
+  ['Konus 30 cm','Stk'],['Konus 60 cm','Stk'],['Abdeckung Kl. D','Stk'],['Abdeckung Kl. C','Stk'],
+  ['Abdeckung Kl. B','Stk'],['Abdeckung Kl. A','Stk'],['Auflagering 4 cm','Stk'],['Auflagering 6 cm','Stk'],
+  ['Auflagering 8 cm','Stk'],['Auflagering 10 cm','Stk'],['Auflagering 12 cm','Stk']
+ ]);
+ replaceItems('Sickerschacht',[
+  ['Sickerring 25 cm','Stk'],['Sickerring 50 cm','Stk'],['Konus 30 cm','Stk'],['Konus 60 cm','Stk'],
+  ['Abdeckung Kl. D','Stk'],['Abdeckung Kl. C','Stk'],['Abdeckung Kl. B','Stk'],['Abdeckung Kl. A','Stk'],
+  ['Auflagering 4 cm','Stk'],['Auflagering 6 cm','Stk'],['Auflagering 8 cm','Stk'],['Auflagering 10 cm','Stk'],
+  ['Auflagering 12 cm','Stk'],['Drainageflies','qm'],['Drainagekiesel','to'],['Drainagekiesel','cbm'],['Drainagerohr','m']
+ ]);
+ replaceItems('Uponorschacht',[
+  ['Schachtboden DN 400 · 1 Zulauf DN 150','Stk'],['Schachtboden DN 400 · 3 Zuläufe DN 100','Stk'],
+  ['Schachtboden DN 400 · 3 Zuläufe DN 150','Stk'],['Steigrohr 50 cm','Stk'],['Steigrohr 80 cm','Stk'],
+  ['Steigrohr 100 cm','Stk'],['Steigrohr 125 cm','Stk'],['Steigrohr 150 cm','Stk'],['Steigrohr 200 cm','Stk'],
+  ['Kunststoff-Abdeckkappe A15','Stk'],['Teleskopabdeckung B125','Stk'],['Teleskopabdeckung D400','Stk'],
+  ['Schachtabdeckung DN 400','Stk'],['Kontrollschacht D400','Stk']
+ ]);
+ let sack=materialCatalog.find(x=>String(x.name||'').trim().toLowerCase()==='sackware');
+ if(!sack){sack={name:'Sackware',folders:[],items:[]};materialCatalog.push(sack);}
+ sack.items=[['Zement 25 kg','Sack'],['Estrichbeton 25 kg','Sack'],['Zementmörtel 25 kg','Sack'],['Schacht & Sielbaumörtel 25 kg','Sack'],['Fugenmörtel 25 kg','Sack']].map(([name,unit])=>({name,unit}));
+ localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog);
+}
+
 // Gemeinsame Grundausstattung für jede DN-Größe in KG und KG 2000.
 const sharedKgDnMaterials=[
  ['Rohr','m'],['Bogen 15°','Stk'],['Bogen 30°','Stk'],['Bogen 45°','Stk'],['Bogen 87°','Stk'],
@@ -1421,9 +1452,12 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
 
   let shaftType='',shaftDn='',shaftConnection='',shaftGroup='',shaftStage='';
   const shaftCatalog={
-    'Betonschacht':['Schachtunterteil mit Gerinne','Schachtring 25 cm','Schachtring 50 cm','Schachtring 100 cm','Schachtkonus','Übergangsplatte','Abdeckplatte','Ausgleichsring','Schachtabdeckung / Schachtdeckel','Auflagering','Steigeisen','Schachtdichtung','Rohranschluss / Dichtung','Schachtfutter'],
-    'Beton-Sickerschacht':['Sickerring gelocht','Sickerring ungelocht','Schachtring','Schachtring mit Boden','Konus','Abdeckplatte','Schachtabdeckung Klasse A','Schachtabdeckung Klasse B','Schachtabdeckung Klasse D','Prallplatte','Zulaufanschluss','Kernbohrung','Dichtung / Dichteinsatz','Filterkies','Feinkies','Filtersand'],
-    'Uponor-Schacht':{groups:{'Schachtboden':['Gerader Durchlauf · 1 Zulauf DN 150','RML · 3 Zuläufe DN 100','RML · 3 Zuläufe DN 150'],'Steigrohr':['Steigrohr 50 cm','Steigrohr 80 cm','Steigrohr 100 cm','Steigrohr 125 cm','Steigrohr 150 cm','Steigrohr 200 cm'],'Abdeckung':['Kunststoff-Abdeckkappe A15','Teleskopabdeckung B125','Teleskopabdeckung D400','Schachtabdeckung DN 400'],'Zubehör':['Ersatzdichtmanschette DN 400','Dichtung','Anschlussdichtung','Übergangsstück']}}
+    'Betonschacht':(materialCatalog.find(x=>String(x.name||'').toLowerCase()==='hausanschlussschacht')?.items||[]),
+    'Beton-Sickerschacht':(materialCatalog.find(x=>String(x.name||'').toLowerCase()==='sickerschacht')?.items||[]),
+    'Uponor-Schacht':{groups:{'Schachtboden':[
+      'Schachtboden DN 400 · 1 Zulauf DN 150','Schachtboden DN 400 · 3 Zuläufe DN 100','Schachtboden DN 400 · 3 Zuläufe DN 150'
+    ],'Steigrohr':['Steigrohr 50 cm','Steigrohr 80 cm','Steigrohr 100 cm','Steigrohr 125 cm','Steigrohr 150 cm','Steigrohr 200 cm'],
+    'Abdeckung':['Kunststoff-Abdeckkappe A15','Teleskopabdeckung B125','Teleskopabdeckung D400','Schachtabdeckung DN 400','Kontrollschacht D400']}}
   };
   const showShaftTypes=()=>{shaftStage='types';stage='shaft';body.classList.remove('tagelohnShaftItemChoices');step.textContent='Schritt 3 · Schächte';title.textContent='Schachttyp auswählen';body.classList.remove('tagelohnCategoryChoices','tagelohnTypeChoices');back.style.display='inline-flex';body.innerHTML='';[['Hausanschlussschacht','Hausanschlussschacht'],['Sickerschacht','Sickerschacht'],['Uponorschacht','Uponorschacht']].forEach(([label,cat])=>makeChoice(label,()=>{shaftType=label;shaftDn='';shaftConnection='';shaftGroup='';const c=materialCatalog.find(x=>String(x.name||'').toLowerCase()===cat.toLowerCase());category=c||{name:cat,items:[]};if(label==='Uponorschacht')showShaftGroups();else showShaftDn();},'Materialien und Bauteile auswählen'));};
   const showShaftDn=()=>{shaftStage='dn';body.classList.remove('tagelohnShaftItemChoices');step.textContent='Schachtarbeiten · Durchmesser';title.textContent=shaftType+' · Durchmesser';back.style.display='inline-flex';body.innerHTML='<p class="hint">Bitte den Schachtdurchmesser auswählen.</p><div class="tagelohnDnChoices"></div>';const box=body.querySelector('.tagelohnDnChoices');['DN 800','DN 1000','DN 1200','DN 1500','DN 2000','DN 2500'].forEach(dn=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit';b.textContent=dn;b.onclick=()=>{shaftDn=dn;showShaftItems(category.items||[]);};box.append(b);});};
