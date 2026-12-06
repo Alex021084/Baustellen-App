@@ -878,6 +878,25 @@ function seedAllKgDnFolders(){
  });
 }
 seedAllKgDnFolders();
+
+// Gleitmittel liegt zentral unter "Kanal > KG Zubehör", nicht mehr in KG-/KG-2000-DN-Ordnern.
+{
+ const kanal=materialCatalog.find(x=>String(x.name||'').trim().toLowerCase()==='kanal');
+ if(kanal){
+  kanal.folders=Array.isArray(kanal.folders)?kanal.folders:[];
+  const removeGleitmittel=node=>{
+   node.items=Array.isArray(node.items)?node.items.filter(item=>String(item.name||'').trim().toLowerCase()!=='gleitmittel'):[];
+   (node.folders||[]).forEach(removeGleitmittel);
+  };
+  kanal.folders.forEach(branch=>{
+   if(/^kg(?:\s*2000)?$/i.test(String(branch.name||'').trim())) removeGleitmittel(branch);
+  });
+  let zubehoer=kanal.folders.find(x=>String(x.name||'').trim().toLowerCase()==='kg zubehör');
+  if(!zubehoer){zubehoer={name:'KG Zubehör',folders:[],items:[]};kanal.folders.push(zubehoer);}
+  zubehoer.items=[{name:'Gleitmittel',unit:'Stk'}];
+  zubehoer.folders=Array.isArray(zubehoer.folders)?zubehoer.folders:[];
+ }
+}
 localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog);
 function persistMaterialCatalog(){localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog)}
 function persistEmployees(){localStorage.tagelohnEmployees=JSON.stringify(employees)}
