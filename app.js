@@ -917,6 +917,97 @@ seedAllKgDnFolders();
   zubehoer.folders=Array.isArray(zubehoer.folders)?zubehoer.folders:[];
  }
 }
+// Feste, geraeteuebergreifende Grundsortimente: werden bei jedem Start in den lokalen Katalog eingemischt.
+{
+ const findNode=(nodes,name)=>{
+  for(const node of (nodes||[])){
+   if(String(node.name||'').trim().toLowerCase()===name.toLowerCase()) return node;
+   const nested=findNode(node.folders,name);
+   if(nested)return nested;
+  }
+  return null;
+ };
+ const ensureNode=(parent,name)=>{
+  parent.folders=Array.isArray(parent.folders)?parent.folders:[];
+  let node=parent.folders.find(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase());
+  if(!node){node={name,folders:[],items:[]};parent.folders.push(node);}
+  node.folders=Array.isArray(node.folders)?node.folders:[];
+  node.items=Array.isArray(node.items)?node.items:[];
+  return node;
+ };
+ const kanal=ensureNode({folders:materialCatalog},'Kanal');
+ const kg=ensureNode(kanal,'KG');
+ const kg2000=ensureNode(kanal,'KG 2000');
+ const dnNames=['DN 110','DN 125','DN 150','DN 200'];
+ const kgMaterials=[
+  ['Rohr','m'],['Bogen 15°','Stk'],['Bogen 30°','Stk'],['Bogen 45°','Stk'],['Bogen 87°','Stk'],
+  ['Überschiebmuffe','Stk'],['Doppelmuffe','Stk'],['Abzweiger 45°','Stk'],['Abzweiger 87°','Stk'],
+  ['Reduzierung','Stk'],['Muffenstopfen','Stk'],['Kappe','Stk'],['Übergang KGUSM','Stk'],
+  ['Übergang KGUS','Stk'],['Ersatzdichtung','Stk']
+ ];
+ const standardNames=new Set([
+  ...kgMaterials.map(x=>x[0].toLowerCase()),'gleitmittel','bogen 67°','abzweig 45°','abzweig 87°',
+  'doppelabzweig 45°','reinigungsrohr','reinigungsrohr mit deckel','reduzierstück',
+  'übergang kg auf steinzeug – spitzende','übergang kg auf steinzeug – muffe',
+  'übergang kg 2000 auf steinzeug – spitzende','übergang kg 2000 auf steinzeug – muffe',
+  'schachtfutter','lippendichtung / ersatzdichtring'
+ ]);
+ const fillDn=(branch)=>{
+  branch.items=Array.isArray(branch.items)?branch.items:[];
+  branch.items=branch.items.filter(item=>!standardNames.has(String(item.name||'').trim().toLowerCase()));
+  kgMaterials.forEach(([name,unit])=>branch.items.push({name,unit}));
+ };
+ dnNames.forEach(dn=>{
+  fillDn(ensureNode(kg,dn));
+  fillDn(ensureNode(kg2000,dn));
+ });
+ // "Abzweiger" bleibt als eigener Ordner neben den DN-Auswahlen erhalten.
+ ensureNode(kg,'Abzweiger');
+ ensureNode(kg2000,'Abzweiger');
+ kg.items=[]; kg2000.items=[];
+ const zubehoer=ensureNode(kanal,'KG Zubehör');
+ zubehoer.items=[{name:'Gleitmittel',unit:'Stk'}];
+
+ const schaechte=ensureNode({folders:materialCatalog},'Schächte');
+ const haus=ensureNode(schaechte,'Hausanschlussschacht');
+ const sicker=ensureNode(schaechte,'Sickerschacht');
+ const uponor=ensureNode(schaechte,'Uponorschacht');
+ const hausItems=[
+  ['Bodenteil mit Gerinne','Stk'],['Bodenteil geschlossen','Stk'],['Ring 25 cm','Stk'],['Ring 50 cm','Stk'],
+  ['Konus 30 cm','Stk'],['Konus 60 cm','Stk'],['Abdeckung Kl. D','Stk'],['Abdeckung Kl. C','Stk'],
+  ['Abdeckung Kl. B','Stk'],['Abdeckung Kl. A','Stk'],['Auflagering 4 cm','Stk'],['Auflagering 6 cm','Stk'],
+  ['Auflagering 8 cm','Stk'],['Auflagering 10 cm','Stk'],['Auflagering 12 cm','Stk']
+ ];
+ const sickerItems=[
+  ['Sickerring 25 cm','Stk'],['Sickerring 50 cm','Stk'],['Konus 30 cm','Stk'],['Konus 60 cm','Stk'],
+  ['Abdeckung Kl. D','Stk'],['Abdeckung Kl. C','Stk'],['Abdeckung Kl. B','Stk'],['Abdeckung Kl. A','Stk'],
+  ['Auflagering 4 cm','Stk'],['Auflagering 6 cm','Stk'],['Auflagering 8 cm','Stk'],['Auflagering 10 cm','Stk'],
+  ['Auflagering 12 cm','Stk'],['Drainageflies','qm'],['Drainagekiesel','to'],['Drainagekiesel','cbm'],['Drainagerohr','m']
+ ];
+ const setExact=(node,items)=>{
+  node.items=items.map(([name,unit])=>({name,unit}));
+ };
+ ['DN 800','DN 1000'].forEach(dn=>{
+  setExact(ensureNode(haus,dn),hausItems);
+  setExact(ensureNode(sicker,dn),sickerItems);
+ });
+ haus.items=[];sicker.items=[];
+ setExact(uponor,[
+  ['Schachtboden DN 400 · 1 Zulauf DN 150','Stk'],['Schachtboden DN 400 · 3 Zuläufe DN 100','Stk'],
+  ['Schachtboden DN 400 · 3 Zuläufe DN 150','Stk'],['Steigrohr 50 cm','Stk'],['Steigrohr 80 cm','Stk'],
+  ['Steigrohr 100 cm','Stk'],['Steigrohr 125 cm','Stk'],['Steigrohr 150 cm','Stk'],['Steigrohr 200 cm','Stk'],
+  ['Kunststoff-Abdeckkappe A15','Stk'],['Teleskopabdeckung B125','Stk'],['Teleskopabdeckung D400','Stk'],
+  ['Schachtabdeckung DN 400','Stk'],['Kontrollschacht D400','Stk']
+ ]);
+ let sack=findNode(materialCatalog,'Sackware');
+ if(!sack){sack={name:'Sackware',folders:[],items:[]};materialCatalog.push(sack);}
+ setExact(sack,[
+  ['Zement 25 kg','Sack'],['Estrichbeton 25 kg','Sack'],['Zementmörtel 25 kg','Sack'],
+  ['Schacht & Sielbaumörtel 25 kg','Sack'],['Fugenmörtel 25 kg','Sack']
+ ]);
+ localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog);
+}
+
 localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog);
 function persistMaterialCatalog(){localStorage.tagesberichtMaterials=JSON.stringify(materialCatalog)}
 function persistEmployees(){localStorage.tagelohnEmployees=JSON.stringify(employees)}
