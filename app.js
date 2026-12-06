@@ -1362,17 +1362,22 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
     category.items.forEach(m=>{const row=document.createElement('div');row.className='tagelohnMaterialArticle';const name=document.createElement('div');name.className='tagelohnMaterialArticleName';name.textContent=m.name;const unit=document.createElement('small');unit.textContent=m.unit||'Stk';name.append(unit);const qty=document.createElement('input');qty.type='text';qty.readOnly=true;qty.inputMode='none';qty.placeholder='Menge';qty.value='';qty.setAttribute('aria-label',`Menge für ${m.name}`);qty.addEventListener('click',()=>openKeypad(qty));row.append(name,qty);list.append(row);});
     body.append(list);const footer=document.createElement('div');footer.className='tagelohnMaterialBatchFooter';footer.innerHTML='<span class="tagelohnMaterialBatchCount">Noch keine Mengen eingetragen</span><button type="button" class="primary" id="tagelohnMaterialBatchAdd">Hinzufügen</button>';body.append(footer);
     footer.querySelector('#tagelohnMaterialBatchAdd').onclick=()=>{const entries=[...list.querySelectorAll('.tagelohnMaterialArticle')].map((row,i)=>({name:category.items[i].name,unit:category.items[i].unit||'Stk',qty:row.querySelector('input').value.trim()})).filter(x=>x.qty);if(!entries.length){alert('Bitte gib zuerst mindestens eine Menge ein.');return;}for(const x of entries){const normalized=x.qty.replace(',','.');if(!Number.isFinite(Number(normalized))||Number(normalized)<=0){alert(`Bitte prüfe die Menge für ${x.name}.`);return;}}
-      // Den Materialpfad in die Bezeichnung übernehmen, damit die PDF
-      // auch ohne sichtbare Ordnerstruktur eindeutig bleibt (z. B. KG Bogen 45° DN 110).
-      const folderPath=[...catalogNavStack.slice(1).map(node=>String(node.name||'').trim()),String(category.name||'').trim()].filter(Boolean);
-      const pathWithoutRoot=folderPath.length?folderPath:[];
-      const materialPrefix=pathWithoutRoot[0]||'';
-      const materialSuffix=pathWithoutRoot.slice(1).join(' ');
+      // Materialbezeichnung aus der tatsächlich durchlaufenen Ordnerstruktur bilden.
+      // Beispiel: Materialverwaltung > Kanal > KG 2000 > DN 110 > Bogen 45 Grad
+      // wird zu „KG 2000 Bogen 45° DN 110“ (ohne den allgemeinen Ordner „Kanal“).
+      const selectedPath=[...catalogNavStack.map(node=>String(node.name||'').trim()),String(category.name||'').trim()].filter(Boolean);
+      const pathParts=selectedPath.filter(part=>!/^materialverwaltung$/i.test(part)&&!/^kanal$/i.test(part));
+      const kgIndex=pathParts.findIndex(part=>/^kg(?:\s*2000)?$/i.test(part));
+      const dnPart=pathParts.find(part=>/^dn\s*\d+/i.test(part));
+      const kgLabel=kgIndex>=0?pathParts[kgIndex].replace(/\s+/g,' ').toUpperCase().replace(/^KG 2000$/,'KG 2000') : '';
+      const otherPath=kgIndex>=0?pathParts.filter((part,i)=>i>kgIndex&&part!==dnPart):pathParts;
       entries.forEach(x=>{
         const amount=String(Number(x.qty.replace(',','.'))).replace('.',',');
         const cleanName=String(x.name||'').replace(/\s+Grad\b/gi,'°').replace(/(\d)\s*°/g,'$1°').trim();
-        const label=[materialPrefix,cleanName,materialSuffix].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
-        addSelectedEntry(`${label} – ${amount} ${x.unit}`);
+        const label=kgIndex>=0
+          ? [kgLabel,cleanName,dnPart].filter(Boolean).join(' ')
+          : [otherPath.join(' '),cleanName].filter(Boolean).join(' ');
+        addSelectedEntry(`${label.replace(/\s+/g,' ').trim()} – ${amount} ${x.unit}`);
       });close();};
     list.addEventListener('input',()=>{const n=[...list.querySelectorAll('input')].filter(x=>x.value.trim()).length;footer.querySelector('span').textContent=n?`${n} Artikel mit Menge ausgewählt`:'Noch keine Mengen eingetragen';});
   };
