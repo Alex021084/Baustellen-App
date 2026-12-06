@@ -777,8 +777,16 @@ moveCatalogRootsInto('Schächte',['Hausanschlussschacht','Sickerschacht','Uponor
 
 // Vom Nutzer festgelegte Schacht-Grundsortimente und Sackware.
 {
+ const findCatalogCategory=(nodes,categoryName)=>{
+  for(const node of (nodes||[])){
+   if(String(node.name||'').trim().toLowerCase()===categoryName.toLowerCase()) return node;
+   const nested=findCatalogCategory(node.folders,categoryName);
+   if(nested) return nested;
+  }
+  return null;
+ };
  const replaceItems=(categoryName,items)=>{
-  const cat=materialCatalog.find(x=>String(x.name||'').trim().toLowerCase()===categoryName.toLowerCase());
+  const cat=findCatalogCategory(materialCatalog,categoryName);
   if(cat)cat.items=items.map(([name,unit])=>({name,unit}));
  };
  replaceItems('Hausanschlussschacht',[
