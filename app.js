@@ -798,8 +798,13 @@ moveCatalogRootsInto('Schächte',['Hausanschlussschacht','Sickerschacht','Uponor
    });
   };
   collectDnFolders(cat);
-  if(dnFolders.length) dnFolders.forEach(folder=>{folder.items=makeItems();});
-  else cat.items=makeItems();
+  if(dnFolders.length){
+   // Keine Materialien auf der Ebene des Schacht-Hauptordners anzeigen.
+   cat.items=[];
+   dnFolders.forEach(folder=>{folder.items=makeItems();});
+  } else {
+   cat.items=makeItems();
+  }
  };
  replaceItems('Hausanschlussschacht',[
   ['Bodenteil mit Gerinne','Stk'],['Bodenteil geschlossen','Stk'],['Ring 25 cm','Stk'],['Ring 50 cm','Stk'],
