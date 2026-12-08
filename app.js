@@ -45,7 +45,7 @@ document.addEventListener('click', async function(event){
   try{
     switch(button.id){
       case 'backToEditorFromSummary':
-        if(tagelohnReadOnly)return;
+        tagelohnReadOnly=false;
         tagelohnWizardStep=1;
         renderTagelohnWizard();
         show('editor');
@@ -92,9 +92,12 @@ document.addEventListener('click', async function(event){
       case 'saveTagelohnFromSummary': {
         const saved=collect();
         syncCustomerEmail(saved);
-        saved.signature=$('sig').toDataURL('image/png');
-        saved.signed=hasSignature();
-        saved.signedAt=saved.signed?(new Date().toISOString()):null;
+        const previousSaved=editingReportIndex!==null?reports[editingReportIndex]:null;
+        const existingSignature=previousSaved?.signature||'';
+        const canvasHasSignature=hasSignature();
+        saved.signature=canvasHasSignature?$('sig').toDataURL('image/png'):existingSignature;
+        saved.signed=canvasHasSignature||!!previousSaved?.signed;
+        saved.signedAt=saved.signed?(previousSaved?.signedAt||new Date().toISOString()):null;
         if(editingReportIndex!==null && reports[editingReportIndex]){
           reports[editingReportIndex]={...reports[editingReportIndex],...saved};
         }else{
@@ -1448,7 +1451,7 @@ function renderEmployeeEntry(e={}){
   const d=document.createElement('div'); d.className='employee employeeCompact';
   d.innerHTML=`<div class="employeeCompactHead">
     <div class="employeeCompactIdentity"><select class="name" autocomplete="off" aria-label="Mitarbeiter auswählen">${employeeOptions(e.name||'')}</select><span class="employeeCompactService">${esc(selectedService||'Tätigkeit auswählen')}</span></div>
-    <label class="employeeHoursLabel">Std.<input class="hours" type="text" inputmode="none" autocomplete="off" readonly aria-label="Stunden" placeholder="7,5" value="${String(e.hours??'').replace('.',',')}"></label>
+    <label class="employeeHoursLabel">Std.<input class="hours" type="text" inputmode="decimal" autocomplete="off" aria-label="Stunden" placeholder="7,5" value="${String(e.hours??'').replace('.',',')}"></label>
     <button type="button" class="del" aria-label="Mitarbeiter entfernen">×</button>
   </div>
   <input class="service" type="hidden" value="${esc(selectedService)}">
@@ -1497,7 +1500,7 @@ function addEmp(){
   const showTimeEntry=()=>{
     stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
     body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(service)}</p>
-      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="none" autocomplete="off" readonly placeholder="Wird aus Uhrzeiten berechnet"></label>
+      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 7,5"></label>
       <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="wizardEmployeeStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="wizardEmployeeEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="wizardEmployeePause">${pauseOptions(0)}</select></label></div>
       <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
     ['wizardEmployeeStart','wizardEmployeeEnd','wizardEmployeePause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateWizardHours));
@@ -1851,7 +1854,7 @@ function fill(r){
   $('project').value=r.project||'';
   renderProjectSelect(r.project||'');
   $('client').value=r.client||'';
-  $('employees').innerHTML='';(r.employees||[]).forEach(addEmp);
+  $('employees').innerHTML='';(r.employees||[]).forEach(entry=>renderEmployeeEntry(entry));
   $('works').innerHTML='';(r.works||[]).forEach(v=>item('works',v));
   $('materials').innerHTML='';(r.materials||[]).forEach(v=>item('materials',v));
   clearSignature();
@@ -1859,7 +1862,9 @@ function fill(r){
     let img=new Image();
     img.onload=()=>{
       ctx.drawImage(img,0,0,c.width,c.height);
-      tagelohnReadOnly=hasSignature();
+      // Eine vorhandene Unterschrift sperrt den Nachweis nicht mehr.
+      // Sie bleibt beim Bearbeiten erhalten.
+      tagelohnReadOnly=false;
       updateSignatureStatus();
       updateTagelohnSummarySignatureStatus();
     };
@@ -3010,13 +3015,12 @@ function updateTagelohnSummarySignatureStatus(){
     });
   }
   const signButton=$('signNow');
-  if(signButton)signButton.style.display=(signed||tagelohnReadOnly)?'none':'';
+  if(signButton)signButton.style.display=signed?'none':'';
   const editButton=$('backToEditorFromSummary');
-  if(editButton)editButton.style.display=tagelohnReadOnly?'none':'';
+  if(editButton)editButton.style.display='';
   const saveButton=$('saveTagelohnFromSummary');
   if(saveButton){
-    const lockedSignedRecord=editingExisting && signed;
-    saveButton.style.display=lockedSignedRecord?'none':'';
+    saveButton.style.display='';
     saveButton.textContent=editingExisting?'Änderungen speichern':'Dokument speichern';
   }
 }
@@ -3063,7 +3067,7 @@ $('tagelohnStepBack')?.addEventListener('click',()=>{
 });
 $('review').onclick=()=>{renderSummary();show('summaryScreen');updateTagelohnSummarySignatureStatus();};
 $('backToEditorFromSummary').onclick=()=>{
-  if(tagelohnReadOnly){return;}
+  tagelohnReadOnly=false;
   tagelohnWizardStep=1;renderTagelohnWizard();show('editor');
 };
 renderTagelohnWizard();show('home',{replaceHistory:true});
