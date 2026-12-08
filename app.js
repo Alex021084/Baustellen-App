@@ -1778,7 +1778,7 @@ function renderSummary(){
     <tr><td>${esc(e.name||'—')}</td><td>${esc(e.service||'—')}</td><td>${(parseHoursValue(e.hours)).toFixed(2).replace('.',',')} Std.</td><td>${esc(e.start||'—')}</td><td>${esc(e.end||'—')}</td><td>${e.pause?esc(String(e.pause))+' min':'—'}</td></tr>`).join('');
   const savedForSummary = Number.isInteger(editingReportIndex) ? reports[editingReportIndex] : null;
   const summaryIsSigned = hasSignature();
-  const editPencil = step => summaryIsSigned ? '' :
+  const editPencil = step =>
     `<button type="button" class="summaryEditPencil" data-summary-edit="${step}" aria-label="Diesen Abschnitt bearbeiten" title="Diesen Abschnitt bearbeiten"><span aria-hidden="true">✎</span></button>`;
   $('summaryContent').innerHTML=`
     <div class="summaryBlock"><div class="summaryBlockHead"><h3>Tagelohnnachweis</h3>${editPencil(1)}</div><div class="summaryMeta">
@@ -1800,8 +1800,8 @@ function renderSummary(){
     button.onclick = event => {
       event.preventDefault();
       event.stopPropagation();
-      const signedNow = hasSignature();
-      if (signedNow) return;
+      // Auch unterschriebene Nachweise dürfen nachträglich ergänzt werden.
+      // Die bestehende Unterschrift bleibt im Signaturfeld erhalten.
       const targetStep = Math.max(1, Math.min(3, Number(button.getAttribute('data-summary-edit')) || 1));
       tagelohnWizardStep = targetStep;
       renderTagelohnWizard();
@@ -3076,9 +3076,10 @@ $('tagelohnReviewDetails')?.addEventListener('click',()=>{$('summaryContent')?.s
 $('saveTagelohnFromSummary')?.addEventListener('click',()=>{
   try{
     const saved=collect();
-    saved.signed=hasSignature();
-    saved.signedAt=saved.signed?(new Date().toISOString()):null;
-    if(editingReportIndex!==null&&reports[editingReportIndex])reports[editingReportIndex]=saved;
+    const previous=editingReportIndex!==null?reports[editingReportIndex]:null;
+    saved.signed=hasSignature()||!!previous?.signed;
+    saved.signedAt=saved.signed?(previous?.signedAt||new Date().toISOString()):null;
+    if(editingReportIndex!==null&&reports[editingReportIndex])reports[editingReportIndex]={...previous,...saved};
     else{reports.unshift(saved);editingReportIndex=0;}
     save();render();updateSignatureStatus();navigationHistory=[];show('archive');
   }catch(err){console.error(err);alert('Der Nachweis konnte nicht gespeichert werden: '+err.message);}
