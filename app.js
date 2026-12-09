@@ -2363,7 +2363,7 @@ function render(){
       const pdfBadge=r.pdfCreated
         ?'<span class="reportStatus isPdfCreated">📄 PDF erstellt</span>'
         :'<span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>';
-      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}</div></div>${reportSelectionMode?'':'<button type="button" class="openReport">Öffnen</button>'}`;
+      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}</div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
       if(reportSelectionMode){
         const checkbox=row.querySelector('input[type="checkbox"]');
         checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedReportIndexes.add(i);else selectedReportIndexes.delete(i);render();});
@@ -2376,6 +2376,17 @@ function render(){
           renderSummary();
           show('summaryScreen');
           updateTagelohnSummarySignatureStatus();
+        };
+        row.querySelector('.sendReportPdf').onclick=async()=>{
+          if(r.pdfCreated!==true){alert('Für diesen Tagelohn wurde noch keine PDF erstellt.');return;}
+          const customer=customers.find(c=>String(c.name||'').trim().toLowerCase()===String(r.contractor||'').trim().toLowerCase());
+          const recipient=String(r.email||customer?.email||'').trim();
+          if(!recipient){alert('Für diesen Kunden ist keine E-Mail-Adresse hinterlegt. Bitte ergänze sie zuerst in den Kunden-Stammdaten.');return;}
+          editingReportIndex=i;
+          tagelohnReadOnly=false;
+          fill({...r,email:recipient});
+          renderSummary();
+          await createPdf({saveReport:false,shareToCustomer:true,customerEmail:recipient});
         };
         enableSwipeDelete(row,()=>removeReport(i));
       }
@@ -2650,6 +2661,20 @@ async function createPdf(options={}){
     }else{
       const blob=new Blob([out],{type:'application/pdf'});
       const filename=pdfFilename(data);
+      if(options.shareToCustomer){
+        const recipient=String(options.customerEmail||data.email||'').trim();
+        const subject=`${String(data.project||'').trim()||'Bauvorhaben'} - Tagelohn vom ${shortDate(data.date)||'ohne Datum'}`;
+        if(!recipient)throw new Error('Keine Kunden-E-Mail-Adresse hinterlegt.');
+        if(!navigator.share||!navigator.canShare)throw new Error('Das Teilen von PDF-Dateien wird von diesem Browser nicht unterstützt.');
+        const file=new File([blob],filename,{type:'application/pdf'});
+        if(!navigator.canShare({files:[file]}))throw new Error('Das Teilen von PDF-Dateien wird von diesem Gerät nicht unterstützt.');
+        // Web Share öffnet das native iPad-Teilen-Menü mit PDF, Betreff und
+        // Empfängerhinweis. Die Ziel-App entscheidet, welche Felder sie übernimmt.
+        await navigator.share({files:[file],title:subject,text:`An: ${recipient}
+Betreff: ${subject}`});
+        markCurrentTagelohnPdfCreated();
+        return true;
+      }
       if(options.preview){
         tagelohnPreviewBlob=blob;
         tagelohnPreviewFilename=filename;
