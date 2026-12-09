@@ -4983,3 +4983,16 @@ button[class*="Tile"] {
   border:0 !important;
   box-shadow:none !important;
 }
+
+/* v147: Die rote Fläche lag auf .projectSwipeRow (nicht auf .projectFolder).
+   Transparent lassen, damit beim Verschieben der Karte keine roten Balken sichtbar sind. */
+.projectSwipeRow{
+  background:transparent !important;
+}
+.projectSwipeRow .swipeWrap,
+.projectSwipeRow .swipeDelete{
+  background:transparent !important;
+}
+.projectSwipeRow .swipeContent{
+  background:#fff !important;
+}
