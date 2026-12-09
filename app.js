@@ -2375,7 +2375,9 @@ function render(){
         files.push(new File([result.blob],result.filename,{type:'application/pdf'}));
       }
       if(navigator.canShare && !navigator.canShare({files}))throw new Error('Das Gerät unterstützt das gemeinsame Teilen dieser PDF-Dateien nicht.');
-      await navigator.share({files,title:`${files.length} Tagelohnnachweis${files.length===1?'':'e'}`,text:'Guten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis für den genannten Arbeitstag im PDF-Format als Anhang.\n\nBei Rückfragen stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nAlexander Geestmann\nDählmann Erdbau GmbH'});
+      const dates=[...new Set(indexes.map(i=>shortDate(reports[i]?.date)).filter(Boolean))];
+      const mailSubject=dates.length===1?`Tagelohn vom ${dates[0]}`:`Tagelohnnachweise vom ${dates.join(', ')}`;
+      await navigator.share({files,title:mailSubject,text:`${mailSubject}\n\nGuten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis im PDF-Format als Anhang.\n\nBei Rückfragen stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nAlexander Geestmann\nDählmann Erdbau GmbH`});
       const confirmed=confirm(`Hast du alle ${files.length} ausgewählten PDFs in Outlook versendet?`);
       if(confirmed){
         const sentAt=new Date().toISOString();
@@ -2401,11 +2403,13 @@ function render(){
       const row=document.createElement('div');
       row.className='reportRow'+(reportSelectionMode?' isSelecting':'');
       const signed=!!r.signed;
+      const signedTime=r.signedAt?` – ${esc(new Date(r.signedAt).toLocaleString('de-DE'))}`:'';
+      const signedBadge=`<span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?`✓ Unterschrieben${signedTime}`:'Nicht unterschrieben'}</span>`;
       const pdfTime=r.pdfCreatedAt?` – ${esc(new Date(r.pdfCreatedAt).toLocaleString('de-DE'))}`:'';
       const pdfBadge=r.pdfCreated?`<span class="reportStatus isPdfCreated">✓ PDF erstellt${pdfTime}</span>`:`<span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>`;
-      const sentBadge=r.sent?`<span class="reportStatus isPdfCreated">✓ Versendet – ${esc(new Date(r.sentAt).toLocaleString('de-DE'))}</span>`:'';
+      const sentBadge=r.sent?`<span class="reportStatus isPdfCreated">✓ PDF als E-Mail versendet – ${esc(new Date(r.sentAt).toLocaleString('de-DE'))}</span>`:'';
       const onedriveBadge=r.onedriveSaved?`<span class="reportStatus isPdfCreated">✓ In OneDrive gespeichert – ${esc(new Date(r.onedriveSavedAt).toLocaleString('de-DE'))}</span>`:'';
-      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span><div class="reportStatusStack">${pdfBadge}${sentBadge}${onedriveBadge}</div></div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
+      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><div class="reportStatusStack">${signedBadge}${pdfBadge}${sentBadge}${onedriveBadge}</div></div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
       if(reportSelectionMode){
         const checkbox=row.querySelector('input[type="checkbox"]');
         checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedReportIndexes.add(i);else selectedReportIndexes.delete(i);render();});
@@ -2425,7 +2429,8 @@ function render(){
             const result=await createPdf({dataOverride:r,saveReport:false,returnBlob:true});
             if(!result?.blob)throw new Error('PDF konnte nicht erstellt werden.');
             const file=new File([result.blob],result.filename,{type:'application/pdf'});
-            await navigator.share({files:[file],title:'Tagelohnnachweis',text:'Guten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis für den genannten Arbeitstag im PDF-Format als Anhang.\n\nBei Rückfragen stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nAlexander Geestmann\nDählmann Erdbau GmbH'});
+            const mailSubject=`Tagelohn vom ${shortDate(r.date)||'ohne Datum'}`;
+            await navigator.share({files:[file],title:mailSubject,text:`${mailSubject}\n\nGuten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis für den genannten Arbeitstag im PDF-Format als Anhang.\n\nBei Rückfragen stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nAlexander Geestmann\nDählmann Erdbau GmbH`});
             if(confirm('Hast du diese PDF in Outlook versendet?')){
               reports[i]={...reports[i],sent:true,sentAt:new Date().toISOString()};await save();render();
             }
