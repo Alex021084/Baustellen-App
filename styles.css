@@ -4972,3 +4972,14 @@ button[class*="Tile"] {
 #archive .reportRow.isSelecting{cursor:pointer;gap:12px}
 .reportBulkCheck{display:flex;align-items:center;justify-content:center;min-width:34px;min-height:34px}
 .reportBulkCheck input{width:23px;height:23px;accent-color:#1683ff}
+
+/* Bauvorhaben: beim Wischen keine roten Flächen/Balken hinter der Karte anzeigen. */
+.projectFolder.swipeTarget,
+.projectFolder.swipeTarget .swipeWrap,
+.projectFolder.swipeTarget .swipeDelete{
+  background:#fff !important;
+}
+.projectFolder.swipeTarget .swipeDelete{
+  border:0 !important;
+  box-shadow:none !important;
+}
