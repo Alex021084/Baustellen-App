@@ -2131,6 +2131,8 @@ function archiveKey(type,contractor,project=''){
 // Die rote Löschen-Aktion erscheint ERST nach einem echten Wisch nach links.
 // Es werden keine permanent sichtbaren Löschen-Buttons unter den Einträgen angezeigt.
 let activeSwipeClose=null;
+let reportSelectionMode=false;
+let selectedReportIndexes=new Set();
 function enableSwipeDelete(target,onDelete){
   if(!target)return;
   target.classList.add('swipeTarget');
@@ -2174,7 +2176,7 @@ function enableSwipeDelete(target,onDelete){
     if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false;return}
     if(target.classList.contains('swipeOpen')){close();e.preventDefault();e.stopPropagation()}
   },true);
-  del.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(confirm('Wirklich löschen?')){close();onDelete()}});
+  del.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const message=target.dataset.deleteConfirm||'Wirklich löschen?';if(confirm(message)){close();onDelete()}});
   target._closeSwipe=close;
   return {close};
 }
@@ -2185,7 +2187,7 @@ function removeReport(index){
 }
 function removeProject(contractor,project){
   reports=reports.filter(r=>(r.contractor||'Unbekannter Auftraggeber').trim()!==contractor || (r.project||'Ohne Bauvorhaben').trim()!==project);
-  save();render();
+  selectedReportIndexes.clear();reportSelectionMode=false;save();render();
 }
 function removeContractor(contractor){
   reports=reports.filter(r=>(r.contractor||'Unbekannter Auftraggeber').trim()!==contractor);
@@ -2293,36 +2295,61 @@ function render(){
         btn.className='projectSelectButton';
         btn.innerHTML=`<span class="projectSelectIcon">▣</span><span><strong>${esc(project)}</strong><small>${items.length} ${items.length===1?'Nachweis':'Nachweise'}</small></span><b>›</b>`;
         btn.onclick=()=>{
-          archiveSelectedProject=project;
+          archiveSelectedProject=project;reportSelectionMode=false;selectedReportIndexes.clear();
           render();
           show('archive');
         };
-        l.append(btn);
+        const swipeRow=document.createElement('div');
+        swipeRow.className='projectSwipeRow';
+        swipeRow.dataset.deleteConfirm=`Bauvorhaben „${project}“ und alle ${items.length} dazugehörigen Tagelohnnachweise wirklich löschen?`;
+        swipeRow.append(btn);
+        enableSwipeDelete(swipeRow,()=>removeProject(archiveSelectedContractor,project));
+        l.append(swipeRow);
       });
     return;
   }
 
   /* Ebene 3: Nachweise des Bauvorhabens – neueste zuerst */
   const items=projects.get(archiveSelectedProject)||[];
+  const selectionBar=document.createElement('div');
+  selectionBar.className='reportBulkToolbar';
+  selectionBar.innerHTML=reportSelectionMode
+    ? `<button type="button" class="secondary" id="cancelReportSelection">Abbrechen</button><span class="reportBulkCount">${selectedReportIndexes.size} ausgewählt</span><button type="button" class="danger" id="deleteSelectedReports" ${selectedReportIndexes.size?'':'disabled'}>Ausgewählte löschen</button>`
+    : '<button type="button" class="secondary" id="startReportSelection">Auswählen</button>';
+  l.append(selectionBar);
+  selectionBar.querySelector('#startReportSelection')?.addEventListener('click',()=>{reportSelectionMode=true;selectedReportIndexes.clear();render();});
+  selectionBar.querySelector('#cancelReportSelection')?.addEventListener('click',()=>{reportSelectionMode=false;selectedReportIndexes.clear();render();});
+  selectionBar.querySelector('#deleteSelectedReports')?.addEventListener('click',()=>{
+    const indexes=[...selectedReportIndexes];if(!indexes.length)return;
+    if(!confirm(`${indexes.length} ausgewählte Tagelohnnachweise endgültig löschen?`))return;
+    const remove=new Set(indexes);reports=reports.filter((_,index)=>!remove.has(index));
+    reportSelectionMode=false;selectedReportIndexes.clear();save();render();
+  });
   items
     .slice()
     .sort((a,b)=>String(b.r.date||'').localeCompare(String(a.r.date||'')))
     .forEach(({r,i})=>{
       const row=document.createElement('div');
-      row.className='reportRow';
+      row.className='reportRow'+(reportSelectionMode?' isSelecting':'');
       const signed=!!r.signed;
       const pdfBadge=r.pdfCreated?'<span class="reportStatus isPdfCreated">📄 PDF erstellt</span>':'';
-      row.innerHTML=`<div class="reportMain"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}</div><button type="button" class="openReport">Öffnen</button>`;
-      row.querySelector('.openReport').onclick=()=>{
-        editingReportIndex=i;
-        tagelohnReadOnly=false;
-        fill(r);
-        renderSummary();
-        show('summaryScreen');
-        updateTagelohnSummarySignatureStatus();
-      };
-      enableSwipeDelete(row,()=>removeReport(i));
-l.append(row);
+      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}</div>${reportSelectionMode?'':'<button type="button" class="openReport">Öffnen</button>'}`;
+      if(reportSelectionMode){
+        const checkbox=row.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedReportIndexes.add(i);else selectedReportIndexes.delete(i);render();});
+        row.addEventListener('click',e=>{if(e.target!==checkbox){checkbox.checked=!checkbox.checked;checkbox.dispatchEvent(new Event('change'));}});
+      }else{
+        row.querySelector('.openReport').onclick=()=>{
+          editingReportIndex=i;
+          tagelohnReadOnly=false;
+          fill(r);
+          renderSummary();
+          show('summaryScreen');
+          updateTagelohnSummarySignatureStatus();
+        };
+        enableSwipeDelete(row,()=>removeReport(i));
+      }
+      l.append(row);
     });
 
   if(!items.length){
@@ -3041,7 +3068,7 @@ $('backToStartFromTagesbericht')?.addEventListener('click',()=>show('home'));
 initTagesbericht();
 initReportSignature();
 $('addEmp').onclick=()=>addEmp();$('addWork').onclick=()=>item('works');$('addMat').onclick=()=>openTagelohnMaterialPopup();
-$('homeBtn').onclick=()=>{if(archiveSelectedProject){archiveSelectedProject=null;render();return;}if(archiveSelectedContractor){archiveSelectedContractor=null;render();return;}show('tagelohnHome')};$('homeFromCustomers').onclick=()=>show(customersReturnScreen);
+$('homeBtn').onclick=()=>{if(archiveSelectedProject){archiveSelectedProject=null;reportSelectionMode=false;selectedReportIndexes.clear();render();return;}if(archiveSelectedContractor){archiveSelectedContractor=null;render();return;}show('tagelohnHome')};$('homeFromCustomers').onclick=()=>show(customersReturnScreen);
 $('manageCustomers').onclick=openCustomers;$('addCustomer').onclick=addCustomer;$('contractorSelect').onchange=customerChanged;$('projectSelect').onchange=projectChanged;
 $('customersBtn')?.addEventListener('click',openCustomers);
 $('employeesBtn')?.addEventListener('click',openEmployees);$('homeFromServices').onclick=()=>show('managementHome');$('addService').onclick=addService; $('homeFromReportServices').onclick=()=>show('managementHome'); $('addReportService').onclick=addReportService;$('homeFromEmployees').onclick=()=>show('managementHome');$('addEmployee').onclick=addEmployee;

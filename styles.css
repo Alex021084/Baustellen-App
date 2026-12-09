@@ -4959,3 +4959,16 @@ button[class*="Tile"] {
 .materialManagerScreen .materialFolderOpen{min-height:64px;padding:12px 44px 12px 14px;flex-direction:row;align-items:center;gap:12px}
 .materialManagerScreen .materialFolderOpen small{display:none!important}
 .materialManagerScreen .materialItemTile{min-height:64px;padding:12px 44px 12px 14px}
+
+
+/* v145: Bauvorhaben per Wisch löschen und Tagelöhne gesammelt auswählen */
+.projectSwipeRow{margin:8px 0;border-radius:18px;overflow:hidden;background:#e5484d}
+.projectSwipeRow .projectSelectButton{margin:0;border-radius:18px;}
+.reportBulkToolbar{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin:10px 0 14px;flex-wrap:wrap}
+.reportBulkToolbar button{min-height:42px;padding:9px 14px;border-radius:10px;font-weight:700}
+.reportBulkToolbar .danger{background:#d92d35;color:#fff;border:1px solid #d92d35}
+.reportBulkToolbar .danger:disabled{opacity:.45}
+.reportBulkCount{font-size:13px;color:#667085;font-weight:700;margin-right:auto}
+#archive .reportRow.isSelecting{cursor:pointer;gap:12px}
+.reportBulkCheck{display:flex;align-items:center;justify-content:center;min-width:34px;min-height:34px}
+.reportBulkCheck input{width:23px;height:23px;accent-color:#1683ff}
