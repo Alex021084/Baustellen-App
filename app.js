@@ -2342,11 +2342,39 @@ function render(){
   const selectionBar=document.createElement('div');
   selectionBar.className='reportBulkToolbar';
   selectionBar.innerHTML=reportSelectionMode
-    ? `<button type="button" class="secondary" id="cancelReportSelection">Abbrechen</button><span class="reportBulkCount">${selectedReportIndexes.size} ausgewählt</span><button type="button" class="danger" id="deleteSelectedReports" ${selectedReportIndexes.size?'':'disabled'}>Ausgewählte löschen</button>`
+    ? `<button type="button" class="secondary" id="cancelReportSelection">Abbrechen</button><span class="reportBulkCount">${selectedReportIndexes.size} ausgewählt</span><button type="button" class="primary" id="shareSelectedReports" ${selectedReportIndexes.size?'':'disabled'}>Ausgewählte PDFs senden</button><button type="button" class="danger" id="deleteSelectedReports" ${selectedReportIndexes.size?'':'disabled'}>Ausgewählte löschen</button>`
     : '<button type="button" class="secondary" id="startReportSelection">Auswählen</button>';
   l.append(selectionBar);
   selectionBar.querySelector('#startReportSelection')?.addEventListener('click',()=>{reportSelectionMode=true;selectedReportIndexes.clear();render();});
   selectionBar.querySelector('#cancelReportSelection')?.addEventListener('click',()=>{reportSelectionMode=false;selectedReportIndexes.clear();render();});
+  selectionBar.querySelector('#shareSelectedReports')?.addEventListener('click',async()=>{
+    const indexes=[...selectedReportIndexes].filter(i=>reports[i]);
+    if(!indexes.length)return;
+    if(!navigator.share){alert('Das Teilen von PDF-Dateien wird von diesem Browser nicht unterstützt.');return;}
+    const button=selectionBar.querySelector('#shareSelectedReports');
+    button.disabled=true;button.textContent='PDFs werden vorbereitet …';
+    try{
+      const files=[];
+      for(const index of indexes){
+        const report=reports[index];
+        const result=await createPdf({dataOverride:report,saveReport:false,returnBlob:true});
+        if(!result?.blob)throw new Error('Eine PDF konnte nicht erstellt werden.');
+        files.push(new File([result.blob],result.filename,{type:'application/pdf'}));
+      }
+      if(navigator.canShare && !navigator.canShare({files}))throw new Error('Das Gerät unterstützt das gemeinsame Teilen dieser PDF-Dateien nicht.');
+      await navigator.share({files,title:`${files.length} Tagelohn-PDFs`});
+      const confirmed=confirm(`Hast du alle ${files.length} ausgewählten PDFs in Outlook versendet?`);
+      if(confirmed){
+        const sentAt=new Date().toISOString();
+        indexes.forEach(i=>{if(reports[i]){reports[i]={...reports[i],sent:true,sentAt};}});
+        await save();
+        reportSelectionMode=false;selectedReportIndexes.clear();render();
+        alert(`Versand bestätigt: ${files.length} Nachweise am ${new Date(sentAt).toLocaleString('de-DE')} als versendet markiert.`);
+      }
+    }catch(error){
+      if(error?.name!=='AbortError'){console.error(error);alert('Die PDFs konnten nicht gemeinsam geteilt werden: '+error.message);}
+    }finally{if(button.isConnected){button.disabled=false;button.textContent='Ausgewählte PDFs senden';}}
+  });
   selectionBar.querySelector('#deleteSelectedReports')?.addEventListener('click',()=>{
     const indexes=[...selectedReportIndexes];if(!indexes.length)return;
     if(!confirm(`${indexes.length} ausgewählte Tagelohnnachweise endgültig löschen?`))return;
@@ -2360,10 +2388,8 @@ function render(){
       const row=document.createElement('div');
       row.className='reportRow'+(reportSelectionMode?' isSelecting':'');
       const signed=!!r.signed;
-      const pdfBadge=r.pdfCreated
-        ?'<span class="reportStatus isPdfCreated">📄 PDF erstellt</span>'
-        :'<span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>';
-      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}</div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
+      const pdfBadge=(r.pdfCreated?' <span class="reportStatus isPdfCreated">📄 PDF erstellt</span>':' <span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>')+(r.sent?` <span class="reportStatus isPdfCreated">✓ Versendet · ${esc(new Date(r.sentAt).toLocaleString('de-DE'))}</span>`:'');
+      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}${r.sent?` <span class="reportStatus isPdfCreated">✓ Versendet am ${esc(new Date(r.sentAt).toLocaleDateString('de-DE'))}</span>`:''}</div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
       if(reportSelectionMode){
         const checkbox=row.querySelector('input[type="checkbox"]');
         checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedReportIndexes.add(i);else selectedReportIndexes.delete(i);render();});
@@ -2379,14 +2405,15 @@ function render(){
         };
         row.querySelector('.sendReportPdf').onclick=async()=>{
           if(r.pdfCreated!==true){alert('Für diesen Tagelohn wurde noch keine PDF erstellt.');return;}
-          const customer=customers.find(c=>String(c.name||'').trim().toLowerCase()===String(r.contractor||'').trim().toLowerCase());
-          const recipient=String(r.email||customer?.email||'').trim();
-          if(!recipient){alert('Für diesen Kunden ist keine E-Mail-Adresse hinterlegt. Bitte ergänze sie zuerst in den Kunden-Stammdaten.');return;}
-          editingReportIndex=i;
-          tagelohnReadOnly=false;
-          fill({...r,email:recipient});
-          renderSummary();
-          await createPdf({saveReport:false,shareToCustomer:true,customerEmail:recipient});
+          try{
+            const result=await createPdf({dataOverride:r,saveReport:false,returnBlob:true});
+            if(!result?.blob)throw new Error('PDF konnte nicht erstellt werden.');
+            const file=new File([result.blob],result.filename,{type:'application/pdf'});
+            await navigator.share({files:[file],title:'Tagelohn-PDF'});
+            if(confirm('Hast du diese PDF in Outlook versendet?')){
+              reports[i]={...reports[i],sent:true,sentAt:new Date().toISOString()};await save();render();
+            }
+          }catch(error){if(error?.name!=='AbortError')alert('PDF konnte nicht geteilt werden: '+error.message);}
         };
         enableSwipeDelete(row,()=>removeReport(i));
       }
@@ -2490,8 +2517,8 @@ if(openTagelohnPdfFull)openTagelohnPdfFull.onclick=()=>{
   window.location.assign(tagelohnPreviewUrl);
 };
 async function createPdf(options={}){
-  const data=collect();
-  syncCustomerEmail(data);
+  const data=options.dataOverride ? {...options.dataOverride} : collect();
+  if(!options.dataOverride) syncCustomerEmail(data);
   const markCurrentTagelohnPdfCreated=()=>{
     if(editingReportIndex===null || !reports[editingReportIndex])return;
     reports[editingReportIndex]={
@@ -2661,6 +2688,7 @@ async function createPdf(options={}){
     }else{
       const blob=new Blob([out],{type:'application/pdf'});
       const filename=pdfFilename(data);
+      if(options.returnBlob){ return {blob,filename}; }
       if(options.shareToCustomer){
         const recipient=String(options.customerEmail||data.email||'').trim();
         const subject=`${String(data.project||'').trim()||'Bauvorhaben'} - Tagelohn vom ${shortDate(data.date)||'ohne Datum'}`;
