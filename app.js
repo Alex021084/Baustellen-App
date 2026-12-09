@@ -1972,7 +1972,7 @@ async function exportSingleTagelohnDocument(report){
   const file=new File([blob],filename,{type:'application/json'});
   if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
     try{
-      await navigator.share({files:[file],title:'Tagelohn-Sicherung'});
+      await navigator.share({files:[file]});
     }catch(error){
       if(error?.name==='AbortError')return;
       downloadTransferFile(blob,filename);
@@ -1998,7 +1998,7 @@ function exportSelectedTagelohns(indexes){
   const filename=`Tagelohn-Uebergabe-${new Date().toISOString().slice(0,10)}.json`;
   const file=new File([blob],filename,{type:'application/json'});
   if(navigator.canShare?.({files:[file]}) && navigator.share){
-    navigator.share({files:[file],title:'Tagelohnnachweise'})
+    navigator.share({files:[file]})
       .catch(err=>{if(err?.name!=='AbortError')downloadTransferFile(blob,filename);});
   }else{
     downloadTransferFile(blob,filename);
