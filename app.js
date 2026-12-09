@@ -1958,8 +1958,14 @@ function ensureTransferId(item){
 // Erstellt für jeden einzelnen Tagelohn eine importierbare Sicherungsdatei.
 // Auf dem iPad öffnet sich die Teilen-Ansicht; dort kann „In Dateien sichern“
 // gewählt werden. Das JSON enthält den vollständigen Datensatz, nicht nur das PDF.
+function customerSnapshotForReports(documents){
+  const names=[...new Set((documents||[]).map(r=>String(r?.contractor||'').trim()).filter(Boolean))];
+  return customers.filter(c=>names.some(name=>name.toLowerCase()===String(c.name||'').trim().toLowerCase()))
+    .map(c=>({id:c.id,name:c.name,address:c.address||'',email:c.email||'',projects:Array.isArray(c.projects)?[...c.projects]:[]}));
+}
 async function exportSingleTagelohnDocument(report){
-  const payload={format:'baustellen-app-tagelohn-transfer',version:1,exportedAt:new Date().toISOString(),backup:true,documents:[{...report}]};
+  const documents=[{...report}];
+  const payload={format:'baustellen-app-tagelohn-transfer',version:1,exportedAt:new Date().toISOString(),backup:true,customers:customerSnapshotForReports(documents),documents};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   // Gleicher Dateistamm wie beim PDF, nur mit .json statt .pdf.
   const filename=pdfFilename(report).replace(/\.pdf$/i,'.json');
@@ -1987,7 +1993,7 @@ function exportSelectedTagelohns(indexes){
     item._transferId=ensureTransferId(original);reports[i]._transferId=item._transferId;return item;
   });
   save();
-  const payload={format:'baustellen-app-tagelohn-transfer',version:1,exportedAt:new Date().toISOString(),documents};
+  const payload={format:'baustellen-app-tagelohn-transfer',version:1,exportedAt:new Date().toISOString(),customers:customerSnapshotForReports(documents),documents};
   const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
   const filename=`Tagelohn-Uebergabe-${new Date().toISOString().slice(0,10)}.json`;
   const file=new File([blob],filename,{type:'application/json'});
@@ -2075,6 +2081,28 @@ function importTagelohnTransfer(file){
       throw new Error('Diese Datei ist keine gültige Tagelohn-Übergabedatei.');
     }
     let added=0,updated=0,skipped=0;
+    // Kundenstammdaten aus der Sicherungsdatei auf dem Zielgerät ergänzen.
+    // Bestehende Kundendaten bleiben erhalten; fehlende Angaben und Bauvorhaben werden ergänzt.
+    if(Array.isArray(payload.customers)){
+      payload.customers.forEach(rawCustomer=>{
+        if(!rawCustomer||!String(rawCustomer.name||'').trim())return;
+        const incomingCustomer={...rawCustomer,name:String(rawCustomer.name).trim()};
+        const existing=customers.find(c=>String(c.name||'').trim().toLowerCase()===incomingCustomer.name.toLowerCase());
+        if(existing){
+          if(!String(existing.address||'').trim()&&incomingCustomer.address)existing.address=incomingCustomer.address;
+          if(!String(existing.email||'').trim()&&incomingCustomer.email)existing.email=incomingCustomer.email;
+          existing.projects=Array.isArray(existing.projects)?existing.projects:[];
+          (Array.isArray(incomingCustomer.projects)?incomingCustomer.projects:[]).forEach(project=>{
+            if(project&&!existing.projects.some(p=>String(p).toLowerCase()===String(project).toLowerCase()))existing.projects.push(project);
+          });
+        }else{
+          incomingCustomer.id=incomingCustomer.id||('cust_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8));
+          incomingCustomer.projects=Array.isArray(incomingCustomer.projects)?incomingCustomer.projects:[];
+          customers.push(incomingCustomer);
+        }
+      });
+      persistCustomers();
+    }
     incomingDocs.forEach(raw=>{
       if(!raw||typeof raw!=='object'||Array.isArray(raw))return;
       const incoming={...raw};const transferId=ensureTransferId(incoming);
