@@ -81,7 +81,8 @@ document.addEventListener('click', async function(event){
           editingReportIndex=0;
         }
         tagelohnReadOnly=true;
-        save();
+        const durableSaved=await save();
+        if(!durableSaved)alert('Die Unterschrift wurde übernommen, aber die dauerhafte iPad-Speicherung konnte nicht bestätigt werden. Bitte exportiere eine Sicherungsdatei.');
         render();
         renderSummary();
         show('summaryScreen');
@@ -104,7 +105,8 @@ document.addEventListener('click', async function(event){
           reports.unshift(saved);
           editingReportIndex=0;
         }
-        save();
+        const durableSaved=await save();
+        if(!durableSaved)alert('Der Tagelohn wurde in der Browser-Zwischensicherung abgelegt, aber die dauerhafte iPad-Speicherung konnte nicht bestätigt werden. Bitte exportiere eine Sicherungsdatei.');
         render();
         updateSignatureStatus();
         navigationHistory=[];
@@ -280,7 +282,8 @@ function startNewTagelohn(){
   }
 }
 
-let reports=JSON.parse(localStorage.tagelohn||'[]');
+let reports=[];
+try{reports=JSON.parse(localStorage.tagelohn||'[]');if(!Array.isArray(reports))reports=[];}catch(_){reports=[];}
 let editingReportIndex=null;
 let tagelohnReadOnly=false;
 let navigationHistory=[];
@@ -1876,12 +1879,62 @@ function fill(r){
   }
 }
 function collect(){const selectedCustomer=customers.find(c=>c.name===contractorName());return{date:$('date').value,contractor:contractorName(),address:$('address').value,email:$('summaryCustomerEmail')?.value.trim()??selectedCustomer?.email??'',project:$('project').value,client:$('client').value,employees:[...document.querySelectorAll('.employee')].map(d=>{const service=d.querySelector('.service').value;return {hours:parseHoursValue(d.querySelector('.hours').value),service,activity:service,name:d.querySelector('.name').value,start:d.querySelector('.start').value,end:d.querySelector('.end').value,pause:+d.querySelector('.pause').value||0}}),works:[...document.querySelectorAll('#works input')].map(x=>x.value).filter(Boolean),materials:[...document.querySelectorAll('#materials input')].map(x=>x.value).filter(Boolean),signature:$('sig').toDataURL()}}
+// Dauerhafte lokale Speicherung der Tagelöhne in IndexedDB.
+// localStorage bleibt als Rückfallebene und für die Migration erhalten.
+const TAGELohn_DB_NAME='BaustellenAppLocalDB';
+const TAGELohn_DB_STORE='documents';
+const TAGELohn_DB_KEY='tagelohn-reports-v1';
+let tagelohnDbPromise=null;
+function openTagelohnDb(){
+  if(!('indexedDB' in window))return Promise.reject(new Error('IndexedDB ist nicht verfügbar.'));
+  if(!tagelohnDbPromise)tagelohnDbPromise=new Promise((resolve,reject)=>{
+    const request=indexedDB.open(TAGELohn_DB_NAME,1);
+    request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(TAGELohn_DB_STORE))db.createObjectStore(TAGELohn_DB_STORE);};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error||new Error('Lokaler Speicher konnte nicht geöffnet werden.'));
+    request.onblocked=()=>reject(new Error('Der lokale Speicher ist durch einen anderen App-Tab blockiert.'));
+  });
+  return tagelohnDbPromise;
+}
+async function writeTagelohnDb(snapshot){
+  const db=await openTagelohnDb();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction(TAGELohn_DB_STORE,'readwrite');
+    tx.objectStore(TAGELohn_DB_STORE).put(snapshot,TAGELohn_DB_KEY);
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Speichern in IndexedDB fehlgeschlagen.'));tx.onabort=()=>reject(tx.error||new Error('Speichervorgang wurde abgebrochen.'));
+  });
+}
+async function restoreTagelohnDb(){
+  try{
+    const db=await openTagelohnDb();
+    const stored=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(TAGELohn_DB_STORE,'readonly'),request=tx.objectStore(TAGELohn_DB_STORE).get(TAGELohn_DB_KEY);
+      request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+    });
+    if(Array.isArray(stored)){
+      reports=stored;
+      try{localStorage.setItem('tagelohn',JSON.stringify(reports));}catch(_){ }
+    }else{
+      // Einmalige Übernahme vorhandener Nachweise aus dem bisherigen Speicher.
+      await writeTagelohnDb(reports.slice());
+    }
+    if(Array.isArray(reports)){
+      renderTagelohnHome();render();
+      const countElement=$('count');if(countElement)countElement.textContent=reports.length+' Nachweis'+(reports.length===1?'':'e');
+    }
+    try{await navigator.storage?.persist?.();}catch(_){ }
+  }catch(error){
+    console.warn('IndexedDB-Speicherung nicht verfügbar; localStorage bleibt aktiv:',error);
+  }
+}
 function save(){
-  localStorage.tagelohn=JSON.stringify(reports);
-  // Die Zählanzeige existiert nicht auf jeder Bildschirmansicht.
-  // Speichern darf deshalb niemals von einem optionalen UI-Element abhängen.
+  const snapshot=reports.map(item=>({...item}));
+  try{localStorage.setItem('tagelohn',JSON.stringify(snapshot));}catch(error){console.error('Zusätzliche Browser-Sicherung fehlgeschlagen:',error);}
+  // Jeder bestehende Speichervorgang schreibt zusätzlich in die dauerhafte Datenbank.
+  const durableWrite=writeTagelohnDb(snapshot).then(()=>true).catch(error=>{console.error('Dauerhaftes Speichern der Tagelöhne fehlgeschlagen:',error);return false;});
   const countElement=$('count');
   if(countElement)countElement.textContent=reports.length+' Nachweis'+(reports.length===1?'':'e');
+  return durableWrite;
 }
 
 // Dokumentübergabe ohne Cloud: vollständiger Tagelohn-Datensatz als portable Datei.
@@ -1962,6 +2015,28 @@ function downloadTransferFile(blob,name){
   a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
+async function exportTagelohnBackup(){
+  if(!reports.length){alert('Es sind noch keine Tagelohnnachweise zum Sichern vorhanden.');return;}
+  const button=$('exportTagelohnBackup');if(button){button.disabled=true;button.textContent='Sicherung wird erstellt…';}
+  try{
+    const snapshot=reports.map(item=>({...item,_transferId:ensureTransferId(item)}));
+    // Vor dem Export die aktuelle Fassung in beiden lokalen Speichern ablegen.
+    try{localStorage.setItem('tagelohn',JSON.stringify(snapshot));}catch(_){ }
+    await writeTagelohnDb(snapshot);
+    const payload={format:'baustellen-app-tagelohn-transfer',version:1,exportedAt:new Date().toISOString(),backup:true,documents:snapshot};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const filename=`Baustellen-App-Tageloehne-Sicherung-${new Date().toISOString().slice(0,10)}.json`;
+    const file=new File([blob],filename,{type:'application/json'});
+    if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
+      try{await navigator.share({files:[file],title:'Tagelohn-Sicherungsdatei',text:'Sicherung aller gespeicherten Tagelohnnachweise'});}
+      catch(error){if(error?.name==='AbortError')return;downloadTransferFile(blob,filename);alert('Die Sicherungsdatei wurde zum Speichern bereitgestellt. Wähle in der Teilen-Ansicht „In Dateien sichern“.');}
+    }else{
+      downloadTransferFile(blob,filename);
+      alert('Die Sicherungsdatei wurde erstellt. Öffne anschließend die Downloads und speichere sie über „Teilen“ in der Dateien-App.');
+    }
+  }catch(error){console.error(error);alert('Die Sicherungsdatei konnte nicht erstellt werden: '+(error?.message||error));}
+  finally{if(button){button.disabled=false;button.textContent='Sicherungsdatei exportieren';}}
+}
 function renderTransferSelection(){
   const l=$('list');
   if(!l)return;
@@ -2011,6 +2086,9 @@ function importTagelohnTransfer(file){
   });
 }
 document.addEventListener('click',function(event){
+  if(event.target.closest('#exportTagelohnBackup')){
+    event.preventDefault();exportTagelohnBackup();
+  }
   if(event.target.closest('#startDocumentSend')){
     event.preventDefault();openSendWizard();
   }
@@ -3071,6 +3149,7 @@ $('backToEditorFromSummary').onclick=()=>{
   tagelohnWizardStep=1;renderTagelohnWizard();show('editor');
 };
 renderTagelohnWizard();show('home',{replaceHistory:true});
+restoreTagelohnDb();
 
 $('tagelohnReviewDetails')?.addEventListener('click',()=>{$('summaryContent')?.scrollIntoView({behavior:'smooth',block:'start'});});
 $('saveTagelohnFromSummary')?.addEventListener('click',()=>{
