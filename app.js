@@ -1947,6 +1947,30 @@ function ensureTransferId(item){
   return item._transferId;
 }
 
+// Erstellt für jeden einzelnen Tagelohn eine importierbare Sicherungsdatei.
+// Auf dem iPad öffnet sich die Teilen-Ansicht; dort kann „In Dateien sichern“
+// gewählt werden. Das JSON enthält den vollständigen Datensatz, nicht nur das PDF.
+async function exportSingleTagelohnDocument(report){
+  const payload={format:'baustellen-app-tagelohn-transfer',version:1,exportedAt:new Date().toISOString(),backup:true,documents:[{...report}]};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const date=String(report.date||new Date().toISOString().slice(0,10)).replace(/[^0-9-]/g,'');
+  const customer=String(report.contractor||'Tagelohn').replace(/[^a-z0-9äöüß_-]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,35)||'Tagelohn';
+  const filename=`Tagelohn-${date}-${customer}.json`;
+  const file=new File([blob],filename,{type:'application/json'});
+  if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
+    try{
+      await navigator.share({files:[file],title:'Tagelohn als Sicherungsdokument',text:'Diese Datei kann später über „Tagelohn importieren“ wieder in die Baustellen-App eingelesen werden.'});
+    }catch(error){
+      if(error?.name==='AbortError')return;
+      downloadTransferFile(blob,filename);
+      alert('Der Tagelohn ist in der App gespeichert. Die Sicherungsdatei wurde heruntergeladen. Du kannst sie anschließend über „Teilen“ in „Dateien“ sichern.');
+    }
+  }else{
+    downloadTransferFile(blob,filename);
+    alert('Der Tagelohn ist in der App gespeichert. Die Sicherungsdatei wurde heruntergeladen. Speichere sie anschließend über „Teilen“ in der Dateien-App.');
+  }
+}
+
 
 function exportSelectedTagelohns(indexes){
   indexes=[...new Set((indexes||[]).map(Number).filter(i=>Number.isInteger(i)&&reports[i]))];
@@ -3152,7 +3176,9 @@ renderTagelohnWizard();show('home',{replaceHistory:true});
 restoreTagelohnDb();
 
 $('tagelohnReviewDetails')?.addEventListener('click',()=>{$('summaryContent')?.scrollIntoView({behavior:'smooth',block:'start'});});
-$('saveTagelohnFromSummary')?.addEventListener('click',()=>{
+$('saveTagelohnFromSummary')?.addEventListener('click',async()=>{
+  const button=$('saveTagelohnFromSummary');
+  if(button){button.disabled=true;button.textContent='Wird gespeichert…';}
   try{
     const saved=collect();
     const previous=editingReportIndex!==null?reports[editingReportIndex]:null;
@@ -3160,8 +3186,14 @@ $('saveTagelohnFromSummary')?.addEventListener('click',()=>{
     saved.signedAt=saved.signed?(previous?.signedAt||new Date().toISOString()):null;
     if(editingReportIndex!==null&&reports[editingReportIndex])reports[editingReportIndex]={...previous,...saved};
     else{reports.unshift(saved);editingReportIndex=0;}
-    save();render();updateSignatureStatus();navigationHistory=[];show('archive');
-  }catch(err){console.error(err);alert('Der Nachweis konnte nicht gespeichert werden: '+err.message);}
+    const stored=reports[editingReportIndex];
+    ensureTransferId(stored);
+    const durable=await save();
+    if(!durable)throw new Error('Der Tagelohn konnte nicht dauerhaft auf dem iPad gespeichert werden. Bitte nicht schließen und erneut versuchen.');
+    render();updateSignatureStatus();navigationHistory=[];show('archive');
+    await exportSingleTagelohnDocument(stored);
+  }catch(err){console.error(err);alert('Der Tagelohn wurde möglicherweise nicht vollständig gesichert: '+err.message);}
+  finally{if(button){button.disabled=false;button.textContent='Dokument speichern';}}
 });
 
 $('signNow').onclick=()=>{show('signatureScreen');updateSignatureStatus()};
