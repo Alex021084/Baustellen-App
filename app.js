@@ -2665,14 +2665,26 @@ async function createPdf(options={}){
         const recipient=String(options.customerEmail||data.email||'').trim();
         const subject=`${String(data.project||'').trim()||'Bauvorhaben'} - Tagelohn vom ${shortDate(data.date)||'ohne Datum'}`;
         if(!recipient)throw new Error('Keine Kunden-E-Mail-Adresse hinterlegt.');
-        if(!navigator.share||!navigator.canShare)throw new Error('Das Teilen von PDF-Dateien wird von diesem Browser nicht unterstützt.');
-        const file=new File([blob],filename,{type:'application/pdf'});
-        if(!navigator.canShare({files:[file]}))throw new Error('Das Teilen von PDF-Dateien wird von diesem Gerät nicht unterstützt.');
-        // Web Share öffnet das native iPad-Teilen-Menü mit PDF, Betreff und
-        // Empfängerhinweis. Die Ziel-App entscheidet, welche Felder sie übernimmt.
-        await navigator.share({files:[file],title:subject,text:`An: ${recipient}
-Betreff: ${subject}`});
+        // PDF zuerst in die Dateien/Downloads des iPads geben. Outlooks
+        // URL-Schema kann Empfänger und Betreff vorbelegen, aber keine Datei
+        // als Anhang übernehmen; der Kunde hängt die gespeicherte PDF an.
+        const downloadUrl=URL.createObjectURL(blob);
+        const downloadLink=document.createElement('a');
+        downloadLink.href=downloadUrl;
+        downloadLink.download=filename;
+        downloadLink.style.display='none';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
         markCurrentTagelohnPdfCreated();
+        const body='Guten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis.\n\nBitte hängen Sie die zuvor gespeicherte PDF-Datei an diese E-Mail an.\n\nMit freundlichen Grüßen';
+        const outlookUrl=`ms-outlook://compose?to=${encodeURIComponent(recipient)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        const mailtoUrl=`mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        // Outlook-App direkt ansteuern; falls sie nicht installiert ist,
+        // öffnet sich die Standard-Mail-App.
+        window.location.href=outlookUrl;
+        window.setTimeout(()=>{window.location.href=mailtoUrl;},1200);
+        window.setTimeout(()=>URL.revokeObjectURL(downloadUrl),60000);
         return true;
       }
       if(options.preview){
