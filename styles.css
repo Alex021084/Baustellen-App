@@ -5012,3 +5012,9 @@ button[class*="Tile"] {
   border-radius:20px !important;
   background:#fff !important;
 }
+
+/* Tagelohn-Archiv: Statusanzeigen unter dem Datum statt in derselben Zeile. */
+#archive .reportMain{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;flex-wrap:nowrap}
+#archive .reportDateLine{display:flex;align-items:center;min-height:20px}
+#archive .reportStatusLine{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#archive .reportStatusLine .reportStatus{display:inline-flex}
