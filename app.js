@@ -2046,28 +2046,6 @@ function downloadTransferFile(blob,name){
   a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-async function exportTagelohnBackup(){
-  if(!reports.length){alert('Es sind noch keine Tagelohnnachweise zum Sichern vorhanden.');return;}
-  const button=$('exportTagelohnBackup');if(button){button.disabled=true;button.textContent='Sicherung wird erstellt…';}
-  try{
-    const snapshot=reports.map(item=>({...item,_transferId:ensureTransferId(item)}));
-    // Vor dem Export die aktuelle Fassung in beiden lokalen Speichern ablegen.
-    try{localStorage.setItem('tagelohn',JSON.stringify(snapshot));}catch(_){ }
-    await writeTagelohnDb(snapshot);
-    const payload={format:'baustellen-app-tagelohn-transfer',version:1,exportedAt:new Date().toISOString(),backup:true,documents:snapshot};
-    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-    const filename=`Baustellen-App-Tageloehne-Sicherung-${new Date().toISOString().slice(0,10)}.json`;
-    const file=new File([blob],filename,{type:'application/json'});
-    if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
-      try{await navigator.share({files:[file],title:'Tagelohn-Sicherungsdatei',text:'Sicherung aller gespeicherten Tagelohnnachweise'});}
-      catch(error){if(error?.name==='AbortError')return;downloadTransferFile(blob,filename);alert('Die Sicherungsdatei wurde zum Speichern bereitgestellt. Wähle in der Teilen-Ansicht „In Dateien sichern“.');}
-    }else{
-      downloadTransferFile(blob,filename);
-      alert('Die Sicherungsdatei wurde erstellt. Öffne anschließend die Downloads und speichere sie über „Teilen“ in der Dateien-App.');
-    }
-  }catch(error){console.error(error);alert('Die Sicherungsdatei konnte nicht erstellt werden: '+(error?.message||error));}
-  finally{if(button){button.disabled=false;button.textContent='Sicherungsdatei exportieren';}}
-}
 function renderTransferSelection(){
   const l=$('list');
   if(!l)return;
@@ -2117,9 +2095,6 @@ function importTagelohnTransfer(file){
   });
 }
 document.addEventListener('click',function(event){
-  if(event.target.closest('#exportTagelohnBackup')){
-    event.preventDefault();exportTagelohnBackup();
-  }
   if(event.target.closest('#startDocumentSend')){
     event.preventDefault();openSendWizard();
   }
