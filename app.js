@@ -1961,13 +1961,12 @@ function ensureTransferId(item){
 async function exportSingleTagelohnDocument(report){
   const payload={format:'baustellen-app-tagelohn-transfer',version:1,exportedAt:new Date().toISOString(),backup:true,documents:[{...report}]};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-  const date=String(report.date||new Date().toISOString().slice(0,10)).replace(/[^0-9-]/g,'');
-  const customer=String(report.contractor||'Tagelohn').replace(/[^a-z0-9äöüß_-]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,35)||'Tagelohn';
-  const filename=`Tagelohn-${date}-${customer}.json`;
+  // Gleicher Dateistamm wie beim PDF, nur mit .json statt .pdf.
+  const filename=pdfFilename(report).replace(/\.pdf$/i,'.json');
   const file=new File([blob],filename,{type:'application/json'});
   if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
     try{
-      await navigator.share({files:[file],title:'Tagelohn als Sicherungsdokument',text:'Diese Datei kann später über „Tagelohn importieren“ wieder in die Baustellen-App eingelesen werden.'});
+      await navigator.share({files:[file],title:'Tagelohn-Sicherung'});
     }catch(error){
       if(error?.name==='AbortError')return;
       downloadTransferFile(blob,filename);
