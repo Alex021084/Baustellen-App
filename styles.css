@@ -5018,3 +5018,27 @@ button[class*="Tile"] {
 #archive .reportDateLine{display:flex;align-items:center;min-height:20px}
 #archive .reportStatusLine{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 #archive .reportStatusLine .reportStatus{display:inline-flex}
+
+
+/* Tagelohn-Archiv: Datum oben, beide Statusanzeigen darunter. */
+#archive .reportMain {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:6px;
+}
+#archive .reportStatusLine {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+}
+#archive .reportStatusLine .reportStatus {
+  display:inline-flex;
+  margin:0;
+}
+#archive .reportStatus.isPdfMissing {
+  background:#f0f0f4;
+  color:#68717d;
+}

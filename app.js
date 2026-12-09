@@ -2360,7 +2360,9 @@ function render(){
       const row=document.createElement('div');
       row.className='reportRow'+(reportSelectionMode?' isSelecting':'');
       const signed=!!r.signed;
-      const pdfBadge=r.pdfCreated?'<span class="reportStatus isPdfCreated">📄 PDF erstellt</span>':'';
+      const pdfBadge=r.pdfCreated
+        ?'<span class="reportStatus isPdfCreated">📄 PDF erstellt</span>'
+        :'<span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>';
       row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}</div></div>${reportSelectionMode?'':'<button type="button" class="openReport">Öffnen</button>'}`;
       if(reportSelectionMode){
         const checkbox=row.querySelector('input[type="checkbox"]');
