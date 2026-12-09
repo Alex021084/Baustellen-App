@@ -1970,17 +1970,30 @@ async function exportSingleTagelohnDocument(report){
   // Gleicher Dateistamm wie beim PDF, nur mit .json statt .pdf.
   const filename=pdfFilename(report).replace(/\.pdf$/i,'.json');
   const file=new File([blob],filename,{type:'application/json'});
+  let shareCompleted=false;
   if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
     try{
-      await navigator.share({files:[file]});
+      await navigator.share({files:[file],title:'Tagelohn-Sicherung'});
+      shareCompleted=true;
     }catch(error){
       if(error?.name==='AbortError')return;
       downloadTransferFile(blob,filename);
-      alert('Der Tagelohn ist in der App gespeichert. Die Sicherungsdatei wurde heruntergeladen. Du kannst sie anschließend über „Teilen“ in „Dateien“ sichern.');
+      alert('Der Tagelohn ist in der App gespeichert. Die Sicherungsdatei wurde heruntergeladen. Bitte speichere sie anschließend in OneDrive.');
+      return;
     }
   }else{
     downloadTransferFile(blob,filename);
-    alert('Der Tagelohn ist in der App gespeichert. Die Sicherungsdatei wurde heruntergeladen. Speichere sie anschließend über „Teilen“ in der Dateien-App.');
+    alert('Der Tagelohn ist in der App gespeichert. Die Sicherungsdatei wurde heruntergeladen. Bitte speichere sie anschließend in OneDrive.');
+    return;
+  }
+  if(shareCompleted && confirm('Hast du die Sicherungsdatei in OneDrive gespeichert?')){
+    const transferId=report?._transferId;
+    const index=reports.findIndex(item=>transferId && item?._transferId===transferId);
+    if(index>=0){
+      reports[index]={...reports[index],onedriveSaved:true,onedriveSavedAt:new Date().toISOString()};
+      await save();
+      render();
+    }
   }
 }
 
@@ -2362,7 +2375,7 @@ function render(){
         files.push(new File([result.blob],result.filename,{type:'application/pdf'}));
       }
       if(navigator.canShare && !navigator.canShare({files}))throw new Error('Das Gerät unterstützt das gemeinsame Teilen dieser PDF-Dateien nicht.');
-      await navigator.share({files,title:`${files.length} Tagelohn-PDFs`});
+      await navigator.share({files,title:`${files.length} Tagelohnnachweis${files.length===1?'':'e'}`,text:'Guten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis für den genannten Arbeitstag im PDF-Format als Anhang.\n\nBei Rückfragen stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nAlexander Geestmann\nDählmann Erdbau GmbH'});
       const confirmed=confirm(`Hast du alle ${files.length} ausgewählten PDFs in Outlook versendet?`);
       if(confirmed){
         const sentAt=new Date().toISOString();
@@ -2388,8 +2401,8 @@ function render(){
       const row=document.createElement('div');
       row.className='reportRow'+(reportSelectionMode?' isSelecting':'');
       const signed=!!r.signed;
-      const pdfBadge=(r.pdfCreated?' <span class="reportStatus isPdfCreated">📄 PDF erstellt</span>':' <span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>')+(r.sent?` <span class="reportStatus isPdfCreated">✓ Versendet · ${esc(new Date(r.sentAt).toLocaleString('de-DE'))}</span>`:'');
-      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}${r.sent?` <span class="reportStatus isPdfCreated">✓ Versendet am ${esc(new Date(r.sentAt).toLocaleDateString('de-DE'))}</span>`:''}</div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
+      const pdfBadge=(r.pdfCreated?' <span class="reportStatus isPdfCreated">📄 PDF erstellt</span>':' <span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>')+(r.sent?` <span class="reportStatus isPdfCreated">✓ Versendet am ${esc(new Date(r.sentAt).toLocaleString('de-DE'))}</span>`:'')+(r.onedriveSaved?` <span class="reportStatus isPdfCreated">✓ In OneDrive gespeichert am ${esc(new Date(r.onedriveSavedAt).toLocaleString('de-DE'))}</span>`:'');
+      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?'✓ Unterschrieben':'Nicht unterschrieben'}</span>${pdfBadge}</div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
       if(reportSelectionMode){
         const checkbox=row.querySelector('input[type="checkbox"]');
         checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedReportIndexes.add(i);else selectedReportIndexes.delete(i);render();});
@@ -2409,7 +2422,7 @@ function render(){
             const result=await createPdf({dataOverride:r,saveReport:false,returnBlob:true});
             if(!result?.blob)throw new Error('PDF konnte nicht erstellt werden.');
             const file=new File([result.blob],result.filename,{type:'application/pdf'});
-            await navigator.share({files:[file],title:'Tagelohn-PDF'});
+            await navigator.share({files:[file],title:'Tagelohnnachweis',text:'Guten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis für den genannten Arbeitstag im PDF-Format als Anhang.\n\nBei Rückfragen stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nAlexander Geestmann\nDählmann Erdbau GmbH'});
             if(confirm('Hast du diese PDF in Outlook versendet?')){
               reports[i]={...reports[i],sent:true,sentAt:new Date().toISOString()};await save();render();
             }
