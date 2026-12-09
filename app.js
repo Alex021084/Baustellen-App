@@ -100,17 +100,25 @@ document.addEventListener('click', async function(event){
         saved.signed=canvasHasSignature||!!previousSaved?.signed;
         saved.signedAt=saved.signed?(previousSaved?.signedAt||new Date().toISOString()):null;
         if(editingReportIndex!==null && reports[editingReportIndex]){
-          reports[editingReportIndex]={...reports[editingReportIndex],...saved};
+          reports[editingReportIndex]={...previousSaved,...saved};
         }else{
           reports.unshift(saved);
           editingReportIndex=0;
         }
-        const durableSaved=await save();
-        if(!durableSaved)alert('Der Tagelohn wurde in der Browser-Zwischensicherung abgelegt, aber die dauerhafte iPad-Speicherung konnte nicht bestätigt werden. Bitte exportiere eine Sicherungsdatei.');
+        const stored=reports[editingReportIndex];
+        ensureTransferId(stored);
+        // localStorage wird synchron aktualisiert; IndexedDB läuft parallel.
+        // Den iPad-Teilen-Dialog sofort aus dem ursprünglichen Tipp-Ereignis
+        // starten, da iOS die Benutzeraktivierung nach await verlieren kann.
+        const durablePromise=save();
+        const exportPromise=exportSingleTagelohnDocument(stored);
+        const durableSaved=await durablePromise;
+        if(!durableSaved)alert('Der Tagelohn liegt weiterhin im bisherigen App-Speicher. Die zusätzliche dauerhafte iPad-Speicherung konnte nicht bestätigt werden.');
         render();
         updateSignatureStatus();
         navigationHistory=[];
         show('archive');
+        await exportPromise;
         break;
       }
 
@@ -3176,26 +3184,6 @@ renderTagelohnWizard();show('home',{replaceHistory:true});
 restoreTagelohnDb();
 
 $('tagelohnReviewDetails')?.addEventListener('click',()=>{$('summaryContent')?.scrollIntoView({behavior:'smooth',block:'start'});});
-$('saveTagelohnFromSummary')?.addEventListener('click',async()=>{
-  const button=$('saveTagelohnFromSummary');
-  if(button){button.disabled=true;button.textContent='Wird gespeichert…';}
-  try{
-    const saved=collect();
-    const previous=editingReportIndex!==null?reports[editingReportIndex]:null;
-    saved.signed=hasSignature()||!!previous?.signed;
-    saved.signedAt=saved.signed?(previous?.signedAt||new Date().toISOString()):null;
-    if(editingReportIndex!==null&&reports[editingReportIndex])reports[editingReportIndex]={...previous,...saved};
-    else{reports.unshift(saved);editingReportIndex=0;}
-    const stored=reports[editingReportIndex];
-    ensureTransferId(stored);
-    const durable=await save();
-    if(!durable)throw new Error('Der Tagelohn konnte nicht dauerhaft auf dem iPad gespeichert werden. Bitte nicht schließen und erneut versuchen.');
-    render();updateSignatureStatus();navigationHistory=[];show('archive');
-    await exportSingleTagelohnDocument(stored);
-  }catch(err){console.error(err);alert('Der Tagelohn wurde möglicherweise nicht vollständig gesichert: '+err.message);}
-  finally{if(button){button.disabled=false;button.textContent='Dokument speichern';}}
-});
-
 $('signNow').onclick=()=>{show('signatureScreen');updateSignatureStatus()};
 $('backToSummary').onclick=()=>{renderSummary();show('summaryScreen');updateTagelohnSummarySignatureStatus()};
 $('cancelSignature').onclick=()=>{renderSummary();show('summaryScreen');updateTagelohnSummarySignatureStatus()};
