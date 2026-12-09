@@ -5087,3 +5087,7 @@ button[class*="Tile"] {
 #archive .reportStatusStack .reportStatus{margin:0!important;width:auto!important;display:inline-flex!important;background:#e9f7ed!important;color:#19723a!important;border-radius:20px!important;padding:5px 9px!important;white-space:normal}
 #archive .reportStatusStack .reportStatus.isPdfMissing{background:#f0f0f4!important;color:#68717d!important}
 #archive .reportStatusLine{align-items:flex-start!important;gap:7px!important}
+
+
+/* v161: Status "Nicht unterschrieben" im Archiv immer deutlich rot darstellen. */
+#archive .reportStatus.isDraft { background-color: #fde8e7 !important; color: #b42318 !important; border: 1px solid #f1b8b5 !important; }
