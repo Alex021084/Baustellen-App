@@ -4996,3 +4996,19 @@ button[class*="Tile"] {
 .projectSwipeRow .swipeContent{
   background:#fff !important;
 }
+
+/* v150: Rechteckigen weißen Hintergrund hinter den runden Bauvorhaben-Kacheln entfernen. */
+#archive .projectSwipeRow,
+#archive .projectSwipeRow .swipeWrap,
+#archive .projectSwipeRow .swipeContent{
+  background:transparent !important;
+  border-radius:20px !important;
+  overflow:hidden !important;
+}
+#archive .projectSwipeRow .projectSelectButton{
+  display:flex !important;
+  width:100% !important;
+  margin:0 !important;
+  border-radius:20px !important;
+  background:#fff !important;
+}
