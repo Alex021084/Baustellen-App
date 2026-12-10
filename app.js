@@ -2404,7 +2404,7 @@ function render(){
       if(navigator.canShare && !navigator.canShare({files}))throw new Error('Das Gerät unterstützt das gemeinsame Teilen dieser PDF-Dateien nicht.');
       const dates=[...new Set(indexes.map(i=>shortDate(reports[i]?.date)).filter(Boolean))];
       const mailSubject=dates.length===1?`Tagelohn vom ${dates[0]}`:`Tagelohnnachweise vom ${dates.join(', ')}`;
-      await navigator.share({files,title:mailSubject});
+      await navigator.share({files});
       const outcome=await askPdfShareOutcome(files.length);
       if(outcome==='sent'||outcome==='saved'){
         markReportsShareOutcome(indexes,outcome);
@@ -2463,7 +2463,7 @@ function render(){
             if(!result?.blob)throw new Error('PDF konnte nicht erstellt werden.');
             const file=new File([result.blob],result.filename,{type:'application/pdf'});
             const mailSubject=`Tagelohn vom ${shortDate(r.date)||'ohne Datum'}`;
-            await navigator.share({files:[file],title:mailSubject});
+            await navigator.share({files:[file]});
             const outcome=await askPdfShareOutcome(1);
             if(outcome==='sent'||outcome==='saved'){
               markReportsShareOutcome([i],outcome);await save();render();
@@ -2746,7 +2746,6 @@ async function createPdf(options={}){
       if(options.returnBlob){ return {blob,filename}; }
       if(options.shareToCustomer){
         const recipient=String(options.customerEmail||data.email||'').trim();
-        const subject=`${String(data.project||'').trim()||'Bauvorhaben'} - Tagelohn vom ${shortDate(data.date)||'ohne Datum'}`;
         if(!recipient)throw new Error('Keine Kunden-E-Mail-Adresse hinterlegt.');
         if(!navigator.share||!navigator.canShare)throw new Error('Das Teilen von PDF-Dateien wird von diesem Browser nicht unterstützt.');
         const file=new File([blob],filename,{type:'application/pdf'});
@@ -2754,8 +2753,8 @@ async function createPdf(options={}){
         // Die fertige PDF wird direkt als Datei an das iPad-Teilen-Menü
         // übergeben. Kein Download-Zwischenschritt und kein Hinweis zum
         // manuellen Anhängen im Nachrichtentext.
-        const body='Guten Tag,\\n\\nanbei erhalten Sie den Tagelohnnachweis.\\n\\nMit freundlichen Grüßen';
-        await navigator.share({files:[file],title:subject,text:body});
+        // Ausschließlich die PDF-Datei teilen; kein zusätzlicher Text-Anhang.
+        await navigator.share({files:[file]});
         markCurrentTagelohnPdfCreated();
         return true;
       }

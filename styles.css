@@ -5106,3 +5106,12 @@ button[class*="Tile"] {
   color:#2059a6 !important;
   border:1px solid #c7dcff !important;
 }
+
+
+/* v165: Erfolgreiche PDF-Sicherung und E-Mail-Versendung sind blaue Info-Status. */
+#archive .reportStatusStack .reportStatus.isShareConfirmed,
+#archive .reportStatus.isShareConfirmed {
+  background:#e8f1ff !important;
+  color:#2059a6 !important;
+  border:1px solid #c7dcff !important;
+}
