@@ -5255,3 +5255,23 @@ button[class*="Tile"] {
   #archive .reportRow:not(.isSelecting) .reportRowActions .openReport,
   #archive .reportRow:not(.isSelecting) .reportRowActions .sendReportPdf{font-size:11px!important;min-height:32px!important}
 }
+
+
+/* v170: Statusanzeigen direkt unter dem Datum platzieren, nicht erst unter der Button-Spalte. */
+#archive .reportRow:not(.isSelecting) .reportMain{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 128px!important;
+  grid-template-rows:auto auto!important;
+  grid-template-areas:"date actions" "status actions"!important;
+  align-items:start!important;
+  column-gap:10px!important;
+  row-gap:5px!important;
+  width:100%!important;
+}
+#archive .reportRow:not(.isSelecting) .reportTopLine{display:contents!important}
+#archive .reportRow:not(.isSelecting) .reportDateLine{grid-area:date!important}
+#archive .reportRow:not(.isSelecting) .reportRowActions{grid-area:actions!important;align-self:start!important}
+#archive .reportRow:not(.isSelecting) .reportStatusLine{grid-area:status!important;align-self:start!important}
+@media(max-width:520px){
+  #archive .reportRow:not(.isSelecting) .reportMain{grid-template-columns:minmax(0,1fr) 112px!important;column-gap:7px!important;row-gap:4px!important}
+}
