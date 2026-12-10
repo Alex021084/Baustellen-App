@@ -105,20 +105,15 @@ document.addEventListener('click', async function(event){
           reports.unshift(saved);
           editingReportIndex=0;
         }
-        const stored=reports[editingReportIndex];
-        ensureTransferId(stored);
-        // localStorage wird synchron aktualisiert; IndexedDB läuft parallel.
-        // Den iPad-Teilen-Dialog sofort aus dem ursprünglichen Tipp-Ereignis
-        // starten, da iOS die Benutzeraktivierung nach await verlieren kann.
-        const durablePromise=save();
-        const exportPromise=exportSingleTagelohnDocument(stored);
-        const durableSaved=await durablePromise;
-        if(!durableSaved)alert('Der Tagelohn liegt weiterhin im bisherigen App-Speicher. Die zusätzliche dauerhafte iPad-Speicherung konnte nicht bestätigt werden.');
+        // Unterschrift und Tagelohn werden ausschließlich lokal in der App gespeichert.
+        // Keine automatische JSON-Übergabedatei öffnen: Sichern/Teilen soll später
+        // ausschließlich die tatsächlich erzeugte PDF übergeben.
+        const durableSaved=await save();
+        if(!durableSaved)alert('Der Tagelohn liegt weiterhin im bisherigen App-Speicher. Die dauerhafte iPad-Speicherung konnte nicht bestätigt werden.');
         render();
         updateSignatureStatus();
         navigationHistory=[];
         show('archive');
-        await exportPromise;
         break;
       }
 
