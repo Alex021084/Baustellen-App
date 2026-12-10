@@ -5275,3 +5275,31 @@ button[class*="Tile"] {
 @media(max-width:520px){
   #archive .reportRow:not(.isSelecting) .reportMain{grid-template-columns:minmax(0,1fr) 112px!important;column-gap:7px!important;row-gap:4px!important}
 }
+
+
+/* v171: Kunden-/Bauvorhaben-Kacheln auf der Tagelohn-Startseite linksbündig */
+#tagelohnHome .customerArchiveButton,
+.customerArchiveButton {
+  justify-content:flex-start !important;
+  text-align:left !important;
+}
+#tagelohnHome .customerArchiveButton > span:first-child,
+.customerArchiveButton > span:first-child {
+  display:block !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+  text-align:left !important;
+}
+#tagelohnHome .customerArchiveButton strong,
+#tagelohnHome .customerArchiveButton small,
+.customerArchiveButton strong,
+.customerArchiveButton small {
+  display:block !important;
+  width:100%;
+  text-align:left !important;
+}
+#tagelohnHome .customerArchiveButton > b,
+.customerArchiveButton > b {
+  margin-left:auto !important;
+  flex:0 0 auto !important;
+}
