@@ -2040,8 +2040,10 @@ function markReportsShareOutcome(indexes,outcome){
   const timestamp=new Date().toISOString();
   indexes.forEach(i=>{if(!reports[i])return;
     const base={...reports[i],pdfCreated:true,pdfCreatedAt:reports[i].pdfCreatedAt||timestamp};
-    if(outcome==='sent')reports[i]={...base,sent:true,sentAt:timestamp,onedriveSaved:false,onedriveSavedAt:null};
-    if(outcome==='saved')reports[i]={...base,onedriveSaved:true,onedriveSavedAt:timestamp,sent:false,sentAt:null};
+    // Versand und OneDrive-Sicherung sind unabhängige Nachweise:
+    // eine neue Bestätigung darf den jeweils anderen Status nicht löschen.
+    if(outcome==='sent')reports[i]={...base,sent:true,sentAt:timestamp};
+    if(outcome==='saved')reports[i]={...base,onedriveSaved:true,onedriveSavedAt:timestamp};
   });
 }
 
@@ -2433,15 +2435,17 @@ function render(){
       const signedTime=r.signedAt?` – ${esc(new Date(r.signedAt).toLocaleString('de-DE'))}`:'';
       const signedBadge=`<span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?`✓ Unterschrieben${signedTime}`:'Nicht unterschrieben'}</span>`;
       const pdfTime=r.pdfCreatedAt?` – ${esc(new Date(r.pdfCreatedAt).toLocaleString('de-DE'))}`:'';
-      const pdfBadge=r.sent
-        ? `<span class="reportStatus isShareConfirmed">✓ PDF als E-Mail verschickt – ${esc(new Date(r.sentAt).toLocaleString('de-DE'))}</span>`
-        : r.onedriveSaved
-          ? `<span class="reportStatus isShareConfirmed">✓ PDF in OneDrive gesichert – ${esc(new Date(r.onedriveSavedAt).toLocaleString('de-DE'))}</span>`
-          : r.pdfCreated
+      const pdfBadge=(!r.sent&&!r.onedriveSaved)
+        ? (r.pdfCreated
             ? `<span class="reportStatus isPdfCreated">✓ PDF erstellt${pdfTime}</span>`
-            : `<span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>`;
-      const sentBadge='';
-      const onedriveBadge='';
+            : `<span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>`)
+        : '';
+      const sentBadge=r.sent
+        ? `<span class="reportStatus isShareConfirmed">✓ PDF per E-Mail gesendet – ${esc(r.sentAt?new Date(r.sentAt).toLocaleString('de-DE'):'Zeit unbekannt')}</span>`
+        : '';
+      const onedriveBadge=r.onedriveSaved
+        ? `<span class="reportStatus isShareConfirmed">✓ PDF auf OneDrive gespeichert – ${esc(r.onedriveSavedAt?new Date(r.onedriveSavedAt).toLocaleString('de-DE'):'Zeit unbekannt')}</span>`
+        : '';
       row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><div class="reportStatusStack">${signedBadge}${pdfBadge}${sentBadge}${onedriveBadge}</div></div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
       if(reportSelectionMode){
         const checkbox=row.querySelector('input[type="checkbox"]');
