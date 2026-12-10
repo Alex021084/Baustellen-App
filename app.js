@@ -2018,6 +2018,37 @@ function exportSelectedTagelohns(indexes){
     alert('Die Übergabedatei wurde gespeichert. Bitte anschließend in Mail oder WhatsApp als Anhang auswählen.');
   }
 }
+
+// Eigener App-Dialog nach dem Teilen einer PDF: Versand und OneDrive-Sicherung
+// werden getrennt bestätigt und mit eigenem Zeitstempel gespeichert.
+function askPdfShareOutcome(count=1){
+  return new Promise(resolve=>{
+    let overlay=document.getElementById('pdfShareOutcomeDialog');
+    if(overlay)overlay.remove();
+    overlay=document.createElement('div');overlay.id='pdfShareOutcomeDialog';overlay.className='servicePickerOverlay open';
+    overlay.innerHTML=`<section class="servicePickerDialog" role="dialog" aria-modal="true" aria-labelledby="pdfShareOutcomeTitle">
+      <h2 id="pdfShareOutcomeTitle">Was hast du mit ${count===1?'der PDF':`den ${count} PDFs`} gemacht?</h2>
+      <p>Bitte wähle aus, was du im Teilen-Menü tatsächlich erledigt hast.</p>
+      <div class="servicePickerButtons" style="grid-template-columns:1fr">
+        <button type="button" class="serviceChoiceButton" data-result="sent">✉️ Per E-Mail versendet</button>
+        <button type="button" class="serviceChoiceButton" data-result="saved">☁️ In OneDrive gesichert</button>
+      </div>
+      <div class="servicePickerActions"><button type="button" class="secondary" data-result="cancel">Abbrechen</button></div>
+    </section>`;
+    const finish=value=>{overlay.remove();resolve(value);};
+    overlay.querySelectorAll('[data-result]').forEach(button=>button.addEventListener('click',()=>finish(button.dataset.result)));
+    overlay.addEventListener('click',event=>{if(event.target===overlay)finish('cancel');});
+    document.body.append(overlay);
+  });
+}
+function markReportsShareOutcome(indexes,outcome){
+  const timestamp=new Date().toISOString();
+  indexes.forEach(i=>{if(!reports[i])return;
+    if(outcome==='sent')reports[i]={...reports[i],sent:true,sentAt:timestamp};
+    if(outcome==='saved')reports[i]={...reports[i],onedriveSaved:true,onedriveSavedAt:timestamp};
+  });
+}
+
 function openSendWizard(){
   let overlay=document.getElementById('tagelohnSendWizard');
   if(!overlay){
@@ -2378,13 +2409,13 @@ function render(){
       const dates=[...new Set(indexes.map(i=>shortDate(reports[i]?.date)).filter(Boolean))];
       const mailSubject=dates.length===1?`Tagelohn vom ${dates[0]}`:`Tagelohnnachweise vom ${dates.join(', ')}`;
       await navigator.share({files,title:mailSubject,text:`${mailSubject}\n\nGuten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis im PDF-Format als Anhang.\n\nBei Rückfragen stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nAlexander Geestmann\nDählmann Erdbau GmbH`});
-      const confirmed=confirm(`Hast du alle ${files.length} ausgewählten PDFs in Outlook versendet?`);
-      if(confirmed){
-        const sentAt=new Date().toISOString();
-        indexes.forEach(i=>{if(reports[i]){reports[i]={...reports[i],sent:true,sentAt};}});
+      const outcome=await askPdfShareOutcome(files.length);
+      if(outcome==='sent'||outcome==='saved'){
+        markReportsShareOutcome(indexes,outcome);
         await save();
         reportSelectionMode=false;selectedReportIndexes.clear();render();
-        alert(`Versand bestätigt: ${files.length} Nachweise am ${new Date(sentAt).toLocaleString('de-DE')} als versendet markiert.`);
+        const label=outcome==='sent'?'als per E-Mail versendet':'in OneDrive gespeichert';
+        alert(`${files.length} Nachweis${files.length===1?'':'e'} am ${new Date().toLocaleString('de-DE')} ${label} bestätigt.`);
       }
     }catch(error){
       if(error?.name!=='AbortError'){console.error(error);alert('Die PDFs konnten nicht gemeinsam geteilt werden: '+error.message);}
@@ -2431,8 +2462,9 @@ function render(){
             const file=new File([result.blob],result.filename,{type:'application/pdf'});
             const mailSubject=`Tagelohn vom ${shortDate(r.date)||'ohne Datum'}`;
             await navigator.share({files:[file],title:mailSubject,text:`${mailSubject}\n\nGuten Tag,\n\nanbei erhalten Sie den Tagelohnnachweis für den genannten Arbeitstag im PDF-Format als Anhang.\n\nBei Rückfragen stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nAlexander Geestmann\nDählmann Erdbau GmbH`});
-            if(confirm('Hast du diese PDF in Outlook versendet?')){
-              reports[i]={...reports[i],sent:true,sentAt:new Date().toISOString()};await save();render();
+            const outcome=await askPdfShareOutcome(1);
+            if(outcome==='sent'||outcome==='saved'){
+              markReportsShareOutcome([i],outcome);await save();render();
             }
           }catch(error){if(error?.name!=='AbortError')alert('PDF konnte nicht geteilt werden: '+error.message);}
         };
