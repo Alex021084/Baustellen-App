@@ -5115,3 +5115,16 @@ button[class*="Tile"] {
   color:#2059a6 !important;
   border:1px solid #c7dcff !important;
 }
+
+
+/* v167: Archiv-Aktionen rechts oben in der Kachel untereinander. */
+#archive .reportRow{align-items:flex-start!important}
+#archive .reportRowActions{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:7px!important;margin-left:auto!important;flex:0 0 142px!important;width:142px!important}
+#archive .reportRowActions .openReport,
+#archive .reportRowActions .sendReportPdf{display:block!important;width:100%!important;min-height:42px!important;box-sizing:border-box!important;text-align:center!important;padding:9px 8px!important;font-size:13px!important}
+@media(max-width:520px){
+  #archive .reportRow{gap:9px!important}
+  #archive .reportRowActions{flex-basis:126px!important;width:126px!important;gap:6px!important}
+  #archive .reportRowActions .openReport,
+  #archive .reportRowActions .sendReportPdf{font-size:12px!important;padding:8px 5px!important}
+}
