@@ -167,7 +167,7 @@ function ensureHoursKeypad(){
   });
 }
 document.addEventListener('focusin',e=>{
-  if(!e.target.matches('.hours, #wizardEmployeeHours'))return;
+  if(!e.target.matches('.hours, .reportHours, #wizardEmployeeHours, #reportWizardHours'))return;
   ensureHoursKeypad();
   activeHoursInput=e.target;
   const keypad=document.getElementById('hoursKeypad');
@@ -175,7 +175,7 @@ document.addEventListener('focusin',e=>{
   keypad.classList.add('open');
 });
 document.addEventListener('focusout',e=>{
-  if(!e.target.matches('.hours, #wizardEmployeeHours'))return;
+  if(!e.target.matches('.hours, .reportHours, #wizardEmployeeHours, #reportWizardHours'))return;
   // A pointer interaction on the keypad is prevented from stealing focus.
   setTimeout(()=>{if(!activeHoursInput)document.getElementById('hoursKeypad')?.classList.remove('open');},0);
 });
@@ -521,7 +521,7 @@ function renderReportEmployeeEntry(entry={}){
   const d=document.createElement('div'); d.className='reportEmployeeCard reportEmployeeCompact';
   d.innerHTML=`<div class="employeeCompactHead">
     <div class="employeeCompactIdentity"><strong class="reportCompactName">${esc(entry.name||'')}</strong><span class="employeeCompactService">${esc(entry.role||'Funktion auswählen')}</span></div>
-    <label class="employeeHoursLabel">Std.<input class="reportHours" type="text" inputmode="decimal" autocomplete="off" aria-label="Stunden" placeholder="7,5" value="${String(entry.hours??'').replace('.',',')}"></label>
+    <label class="employeeHoursLabel">Std.<input class="reportHours" type="text" inputmode="none" autocomplete="off" aria-label="Stunden" placeholder="7,5" value="${String(entry.hours??'').replace('.',',')}"></label>
     <button type="button" class="reportEmployeeDelete" aria-label="Mitarbeiter entfernen">×</button>
   </div>
   <input class="reportName" type="hidden" value="${esc(entry.name||'')}"><input class="reportServiceValue" type="hidden" value="${esc(entry.role||'')}">
@@ -572,7 +572,7 @@ function addReportEmployee(){
   const showTimeEntry=()=>{
     stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
     body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(role)}</p>
-      <label class="wizardHoursTop">Stunden<input id="reportWizardHours" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 7,5"></label>
+      <label class="wizardHoursTop">Stunden<input id="reportWizardHours" type="text" inputmode="none" autocomplete="off" placeholder="z. B. 7,5"></label>
       <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="reportWizardStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="reportWizardEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="reportWizardPause">${pauseOptions(0)}</select></label></div>
       <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
     ['reportWizardStart','reportWizardEnd','reportWizardPause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateHours));
@@ -1558,7 +1558,7 @@ function addEmp(){
   const showTimeEntry=()=>{
     stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
     body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(service)}</p>
-      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 7,5"></label>
+      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="none" autocomplete="off" placeholder="z. B. 7,5"></label>
       <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="wizardEmployeeStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="wizardEmployeeEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="wizardEmployeePause">${pauseOptions(0)}</select></label></div>
       <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
     ['wizardEmployeeStart','wizardEmployeeEnd','wizardEmployeePause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateWizardHours));
