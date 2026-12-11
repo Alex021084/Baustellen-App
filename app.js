@@ -1693,14 +1693,16 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
     document.getElementById('tagelohnGlobalNumpad')?.remove();
     const panel=document.createElement('div');panel.id='tagelohnGlobalNumpad';panel.className='tagelohnNumpad tagelohnGlobalNumpad';
     panel.setAttribute('role','group');panel.setAttribute('aria-label',isDn?'Nennweite eingeben':'Materialmenge eingeben');
-    panel.innerHTML=`<div class="tagelohnNumpadHead"><strong>${isDn?'Nennweite':'Menge eingeben'}</strong><button type="button" class="tagelohnNumpadConfirm" aria-label="Eingabe bestätigen">➜</button></div><div class="tagelohnNumpadDisplay" aria-live="polite">${input.value||'0'}</div><div class="tagelohnNumpadKeys">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-key="${k}">${k}</button>`).join('')}</div>`;
+    const initialValue=input.value;
+    panel.innerHTML=`<div class="tagelohnNumpadHead"><strong>${isDn?'Nennweite':'Menge eingeben'}</strong><button type="button" class="tagelohnNumpadClose" aria-label="Zahlenfeld schließen">×</button></div><div class="tagelohnNumpadDisplay" aria-live="polite">${input.value||'0'}</div><div class="tagelohnNumpadKeys">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-key="${k}">${k}</button>`).join('')}</div><button type="button" class="tagelohnNumpadApply">Übernehmen</button>`;
     panel.classList.add('open');
     document.body.append(panel);
     panel.addEventListener('pointerdown',e=>e.preventDefault());
     const display=panel.querySelector('.tagelohnNumpadDisplay');
     const syncDisplay=()=>{display.textContent=input.value||'0';};
     panel.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.key;if(k==='⌫')input.value=input.value.slice(0,-1);else if(k===','){if(!isDn&&!input.value.includes(','))input.value+=(input.value?'': '0')+',';}else if(/^\d$/.test(k))input.value+=k;syncDisplay();});
-    panel.querySelector('.tagelohnNumpadConfirm').onclick=()=>{panel.remove();activeQty=null;if(isDn){const v=input.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;showMaterials();}}else input.dispatchEvent(new Event('input',{bubbles:true}));};
+    panel.querySelector('.tagelohnNumpadClose').onclick=()=>{input.value=initialValue;panel.remove();activeQty=null;};
+    panel.querySelector('.tagelohnNumpadApply').onclick=()=>{panel.remove();activeQty=null;if(isDn){const v=input.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;showMaterials();}}else input.dispatchEvent(new Event('input',{bubbles:true}));};
   };
   const showMaterials=()=>{stage='materials';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 4 · Artikel und Mengen';title.textContent=category.name+(diameter?' · '+diameter:'');body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';body.innerHTML='';if(!(category.items||[]).length){body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien hinterlegt.</p>';return;}
     const list=document.createElement('div');list.className='tagelohnMaterialArticleList';

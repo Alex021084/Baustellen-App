@@ -5402,3 +5402,10 @@ button[class*="Tile"] {
   font-weight:750 !important;
   touch-action:manipulation;
 }
+
+
+/* v185: Material-Mengen-Zahlenfeld im Tagelohn mit X oben und Übernehmen unten */
+#tagelohnGlobalNumpad .tagelohnNumpadHead{justify-content:space-between !important;}
+#tagelohnGlobalNumpad .tagelohnNumpadClose{display:flex !important;align-items:center !important;justify-content:center !important;width:48px !important;min-width:48px !important;height:48px !important;border:0 !important;border-radius:50% !important;background:#edf1f5 !important;color:#263445 !important;font-size:30px !important;line-height:1 !important;font-weight:600 !important;padding:0 !important;}
+#tagelohnGlobalNumpad .tagelohnNumpadApply{display:block !important;width:100% !important;min-height:52px !important;margin-top:12px !important;border:0 !important;border-radius:13px !important;background:#16834b !important;color:#fff !important;font-size:19px !important;font-weight:800 !important;box-shadow:0 3px 8px rgba(22,131,75,.20) !important;}
+#tagelohnGlobalNumpad .tagelohnNumpadApply:active{background:#116b3d !important;}

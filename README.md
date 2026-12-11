@@ -20,3 +20,6 @@ Version 179: Einheitliche Überschrift „Tagelohn“ auf allen Hauptseiten des 
 
 
 Version 184: Auf der Zusammenfassungsseite des Tagesberichts lautet die feste Seitenüberschrift jetzt „Tagesbericht Zusammenfassung“. Der zusätzliche obere Zurück-Button wurde entfernt; die untere Navigation bleibt unverändert. Cache-Versionen für CSS und JavaScript wurden aktualisiert.
+
+
+Version 185: Das Material-Mengen-Zahlenfeld im Tagelohn hat oben rechts ein schwarzes X im grauen Kreis und unten einen grünen Button „Übernehmen“. Das X verwirft die aktuelle Eingabe; „Übernehmen“ bestätigt sie.
