@@ -1577,7 +1577,7 @@ function addEmp(){
       <div class="tagelohnEmployeeWizardStep" id="tagelohnEmployeeWizardStep">Schritt 1 von 3</div>
       <h2 id="tagelohnEmployeeWizardTitle">Mitarbeiter auswählen</h2>
       <div id="tagelohnEmployeeWizardBody"></div>
-      <div class="tagelohnEmployeeWizardActions"><button type="button" class="secondary" id="tagelohnEmployeeWizardCancel">Abbrechen</button><button type="button" class="primary" id="tagelohnEmployeeWizardNext" style="display:none">Mitarbeiter hinzufügen</button></div>
+      <div class="tagelohnEmployeeWizardActions"><button type="button" class="primary" id="tagelohnEmployeeWizardNext" style="display:none">Mitarbeiter hinzufügen</button></div>
     </div>`;document.body.append(modal);
   }
   let stage=1,name='',service='';
@@ -1600,13 +1600,13 @@ function addEmp(){
   };
   const showTimeEntry=()=>{
     stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
-    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(service)}</p>
+    body.innerHTML=`<p class="hint tagelohnEmployeeIdentity"><strong>${esc(name)}</strong><span> · ${esc(service)}</span></p>
       <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="none" autocomplete="off" placeholder="z. B. 7,5"></label>
       <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="wizardEmployeeStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="wizardEmployeeEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="wizardEmployeePause">${pauseOptions(0)}</select></label></div>
       <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
     ['wizardEmployeeStart','wizardEmployeeEnd','wizardEmployeePause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateWizardHours));
   };
-  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;modal.querySelector('#tagelohnEmployeeWizardCancel').onclick=cancel; // Kein Schließen durch Tippen außerhalb des Fensters.
+  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel; // Schließen ausschließlich über das X oben rechts.
   next.onclick=()=>{
     if(stage!==3)return;
     const start=body.querySelector('#wizardEmployeeStart').value,end=body.querySelector('#wizardEmployeeEnd').value,pause=Number(body.querySelector('#wizardEmployeePause').value||0);
