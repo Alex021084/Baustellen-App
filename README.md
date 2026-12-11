@@ -8,3 +8,9 @@
 
 
 - PDF vollständig öffnen: öffnet die PDF im aktuellen Safari-Tab statt per Pop-up. Dadurch ist keine Pop-up-Freigabe erforderlich.
+
+
+Version 177: Schließen-X im Stunden-Zahlenfeld jetzt gleich groß und grün wie der Bestätigungs-Pfeil.
+
+
+Version 178: Schließen-X im Stunden-Zahlenfeld rot mit weißem X; Größe und Position bleiben wie in Version 177.
