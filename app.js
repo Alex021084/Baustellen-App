@@ -1160,7 +1160,7 @@ function ensureTagesberichtPageHeading(id){
   if(screen.querySelector(':scope > .tagesberichtPageHeading'))return;
   const heading=document.createElement('div');
   heading.className='tagelohnPageHeading tagesberichtPageHeading';
-  heading.textContent='Tagesbericht';
+  heading.textContent=id==='tagesberichtSummary'?'Tagesbericht Zusammenfassung':'Tagesbericht';
   screen.insertBefore(heading,screen.firstChild);
 }
 function show(id, options={}){
