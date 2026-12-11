@@ -572,7 +572,7 @@ function addReportEmployee(){
   const showTimeEntry=()=>{
     stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
     body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(role)}</p>
-      <label class="wizardHoursTop">Stunden<input id="reportWizardHours" type="text" inputmode="none" autocomplete="off" placeholder="z. B. 7,5"></label>
+      <label class="wizardHoursTop">Stunden<input id="reportWizardHours" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" readonly aria-label="Stunden über das App-Zahlenfeld eingeben" placeholder="z. B. 7,5"></label>
       <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="reportWizardStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="reportWizardEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="reportWizardPause">${pauseOptions(0)}</select></label></div>
       <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
     ['reportWizardStart','reportWizardEnd','reportWizardPause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateHours));
