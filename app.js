@@ -503,12 +503,8 @@ function reportEmployeeOptions(selected=''){
 function reportRoleOptions(selected=''){
   return '<option value="">— Funktion auswählen —</option>'+reportEmployeeRoles.map(r=>`<option value="${esc(r)}"${r===selected?' selected':''}>${esc(r)}</option>`).join('');
 }
-function reportTimeOptions(selected=''){
-  return timeOptions(selected);
-}
-function reportPauseOptions(selected=0){
-  return pauseOptions(selected);
-}
+function reportTimeOptions(selected=''){ return timeOptions(selected); }
+function reportPauseOptions(selected=0){ return pauseOptions(selected); }
 function calcReportEmployeeCard(card){
   const s=card.querySelector('.reportStart')?.value||'', e=card.querySelector('.reportEnd')?.value||'', p=+(card.querySelector('.reportPause')?.value||0);
   const out=card.querySelector('.reportHours');
@@ -516,38 +512,94 @@ function calcReportEmployeeCard(card){
   if(s&&e){
     const a=s.split(':').map(Number), b=e.split(':').map(Number);
     const m=b[0]*60+b[1]-a[0]*60-a[1]-p;
-    out.value=m>=0?(m/60).toFixed(2):'';
-  }else out.value='';
+    if(m>=0) out.value=(m/60).toFixed(2).replace('.',',');
+    else out.value='';
+  }
 }
-function addReportEmployee(entry={}){
-  const wrap=$('reportEmployeeEntries');
-  if(!wrap)return;
-  const d=document.createElement('div'); d.className='reportEmployeeCard';
-  d.innerHTML=`<button type="button" class="reportEmployeeDelete" aria-label="Mitarbeiter entfernen">×</button>
-    <div class="reportEmployeeTitle">Mitarbeiter</div>
-    <label>Mitarbeiter<select class="reportName" aria-label="Mitarbeiter auswählen">${reportEmployeeOptions(entry.name||'')}</select></label>
-    <input class="reportServiceValue" type="hidden" value="${esc(entry.role||'')}"><div class="reportSelectedService">Funktion: <strong>${esc(entry.role||'Noch nicht ausgewählt')}</strong></div>
-    <div class="grid grid3 reportTimeGrid">
-      <label>Arbeitsbeginn<select class="reportStart timeSelect" aria-label="Arbeitsbeginn auswählen">${reportTimeOptions(entry.start||'')}</select></label>
-      <label>Arbeitsende<select class="reportEnd timeSelect" aria-label="Arbeitsende auswählen">${reportTimeOptions(entry.end||'')}</select></label>
-      <label>Pause<select class="reportPause" aria-label="Pause auswählen">${reportPauseOptions(entry.pause??0)}</select></label>
-    </div>
-    <label class="reportHoursLabel">Gesamt (Std.)<input class="reportHours" type="number" step="0.25" readonly value="${entry.hours??''}"></label>`;
-  d.querySelector('.reportEmployeeDelete').onclick=()=>{d.remove(); if(!document.querySelector('#reportEmployeeEntries .reportEmployeeCard')) addReportEmployee();};
-  d.querySelector('.reportName').addEventListener('change',()=>{
-    if(!d.querySelector('.reportName').value){d.querySelector('.reportServiceValue').value='';d.querySelector('.reportSelectedService strong').textContent='Noch nicht ausgewählt';return;}
-    openServicePicker('report',selected=>{d.querySelector('.reportServiceValue').value=selected;d.querySelector('.reportSelectedService strong').textContent=selected;},()=>{d.querySelector('.reportName').value='';d.querySelector('.reportServiceValue').value='';d.querySelector('.reportSelectedService strong').textContent='Noch nicht ausgewählt';},entry.role||'');
+function renderReportEmployeeEntry(entry={}){
+  const wrap=$('reportEmployeeEntries'); if(!wrap)return;
+  const d=document.createElement('div'); d.className='reportEmployeeCard reportEmployeeCompact';
+  d.innerHTML=`<div class="employeeCompactHead">
+    <div class="employeeCompactIdentity"><strong class="reportCompactName">${esc(entry.name||'')}</strong><span class="employeeCompactService">${esc(entry.role||'Funktion auswählen')}</span></div>
+    <label class="employeeHoursLabel">Std.<input class="reportHours" type="text" inputmode="decimal" autocomplete="off" aria-label="Stunden" placeholder="7,5" value="${String(entry.hours??'').replace('.',',')}"></label>
+    <button type="button" class="reportEmployeeDelete" aria-label="Mitarbeiter entfernen">×</button>
+  </div>
+  <input class="reportName" type="hidden" value="${esc(entry.name||'')}"><input class="reportServiceValue" type="hidden" value="${esc(entry.role||'')}">
+  <div class="grid grid3 reportTimeGrid employeeCompactTimes">
+    <label>Arbeitsbeginn<select class="reportStart timeSelect" aria-label="Arbeitsbeginn auswählen">${reportTimeOptions(entry.start||'')}</select></label>
+    <label>Arbeitsende<select class="reportEnd timeSelect" aria-label="Arbeitsende auswählen">${reportTimeOptions(entry.end||'')}</select></label>
+    <label>Pause<select class="reportPause" aria-label="Pause auswählen">${reportPauseOptions(entry.pause??0)}</select></label>
+  </div>`;
+  d.querySelector('.reportEmployeeDelete').onclick=()=>d.remove();
+  ['reportStart','reportEnd','reportPause'].forEach(c=>d.querySelector('.'+c).addEventListener('change',()=>calcReportEmployeeCard(d)));
+  d.querySelector('.reportHours').addEventListener('change',ev=>{
+    const v=parseHoursValue(ev.target.value);
+    if(v>24){alert('Bitte höchstens 24 Stunden eingeben.');ev.target.value='';}
   });
-  ['reportStart','reportEnd','reportPause'].forEach(c=>d.querySelector('.'+c).oninput=()=>calcReportEmployeeCard(d));
   wrap.appendChild(d);
-  calcReportEmployeeCard(d);
+}
+function addReportEmployee(){
+  if(!employees.length){alert('Bitte lege zuerst unter Verwaltung mindestens einen Mitarbeiter an.');return;}
+  let modal=document.getElementById('reportEmployeeWizard');
+  if(!modal){
+    modal=document.createElement('div');modal.id='reportEmployeeWizard';modal.className='tagelohnEmployeeWizardOverlay';
+    modal.innerHTML=`<div class="tagelohnEmployeeWizardDialog" role="dialog" aria-modal="true" aria-labelledby="reportEmployeeWizardTitle">
+      <button type="button" class="tagelohnEmployeeWizardClose" aria-label="Schließen">×</button>
+      <div class="tagelohnEmployeeWizardStep" id="reportEmployeeWizardStep">Mitarbeiter</div>
+      <h2 id="reportEmployeeWizardTitle">Mitarbeiter auswählen</h2>
+      <div id="reportEmployeeWizardBody"></div>
+      <div class="tagelohnEmployeeWizardActions"><button type="button" class="secondary" id="reportEmployeeWizardCancel">Abbrechen</button><button type="button" class="primary" id="reportEmployeeWizardNext" style="display:none">Mitarbeiter hinzufügen</button></div>
+    </div>`;document.body.append(modal);
+  }
+  let stage=1,name='',role='';
+  const body=modal.querySelector('#reportEmployeeWizardBody'),title=modal.querySelector('#reportEmployeeWizardTitle'),step=modal.querySelector('#reportEmployeeWizardStep'),next=modal.querySelector('#reportEmployeeWizardNext');
+  const close=()=>modal.classList.remove('open');
+  const cancel=()=>close();
+  const showRole=()=>{
+    stage=2;step.textContent='Schritt 2 von 3 · Funktion';title.textContent='Funktion auswählen';next.style.display='none';
+    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong></p><div class="tagelohnActivityChoices reportFunctionChoices"></div>`;
+    const choices=body.querySelector('.reportFunctionChoices');
+    if(!reportEmployeeRoles.length){alert('Bitte lege zuerst unter Verwaltung eine Funktion für den Tagesbericht an.');renderStage1();return;}
+    reportEmployeeRoles.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='tagelohnActivityChoice';b.textContent=v;b.onclick=()=>{role=v;showTimeEntry();};choices.append(b);});
+  };
+  const calculateHours=()=>{
+    const s=body.querySelector('#reportWizardStart').value,e=body.querySelector('#reportWizardEnd').value,p=Number(body.querySelector('#reportWizardPause').value||0);
+    if(!s||!e)return;
+    const [sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number),minutes=eh*60+em-sh*60-sm-p;
+    if(minutes>=0)body.querySelector('#reportWizardHours').value=(minutes/60).toFixed(2).replace('.',',');
+    else {body.querySelector('#reportWizardHours').value='';alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');}
+  };
+  const showTimeEntry=()=>{
+    stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
+    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(role)}</p>
+      <label class="wizardHoursTop">Stunden<input id="reportWizardHours" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 7,5"></label>
+      <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="reportWizardStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="reportWizardEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="reportWizardPause">${pauseOptions(0)}</select></label></div>
+      <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
+    ['reportWizardStart','reportWizardEnd','reportWizardPause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateHours));
+  };
+  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;
+  modal.querySelector('#reportEmployeeWizardCancel').onclick=cancel;
+  modal.onclick=e=>{if(e.target===modal)cancel();};
+  next.onclick=()=>{
+    if(stage!==3)return;
+    const start=body.querySelector('#reportWizardStart').value,end=body.querySelector('#reportWizardEnd').value,pause=Number(body.querySelector('#reportWizardPause').value||0);
+    const raw=body.querySelector('#reportWizardHours').value.trim().replace(',','.'),value=Number(raw);
+    if(!raw||!Number.isFinite(value)||value<=0||value>24){alert('Bitte eine gültige Stundenzahl zwischen 0 und 24 eingeben oder Arbeitsbeginn und -ende auswählen.');return;}
+    if((start&&!end)||(!start&&end)){alert('Bitte Arbeitsbeginn und Arbeitsende vollständig eingeben.');return;}
+    if(start&&end){const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number);if(eh*60+em-sh*60-sm-pause<0){alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');return;}}
+    renderReportEmployeeEntry({name,role,start,end,pause,hours:value.toFixed(2).replace('.',',')});close();
+  };
+  function renderStage1(){
+    stage=1;step.textContent='Schritt 1 von 3 · Mitarbeiter';title.textContent='Mitarbeiter auswählen';next.style.display='none';
+    body.innerHTML='<div class="tagelohnEmployeeChoices reportEmployeeChoices" aria-label="Mitarbeiterliste"></div>';
+    const list=body.querySelector('.reportEmployeeChoices');
+    employees.forEach(employee=>{const b=document.createElement('button');b.type='button';b.className='tagelohnEmployeeChoice';b.textContent=employee;b.onclick=()=>{name=employee;showRole();};list.append(b);});
+  }
+  renderStage1();modal.classList.add('open');
 }
 function initTagesberichtEmployees(){
-  const wrap=$('reportEmployeeEntries');
-  if(!wrap)return;
-  wrap.innerHTML='';
-  reportEmployeeEntries=[];
-  addReportEmployee();
+  const wrap=$('reportEmployeeEntries'); if(!wrap)return;
+  wrap.innerHTML='';reportEmployeeEntries=[];
 }
 
 let reportWorkEntries=[];
@@ -580,7 +632,7 @@ function collectReportEmployees(){
     start:d.querySelector('.reportStart')?.value||'',
     end:d.querySelector('.reportEnd')?.value||'',
     pause:+(d.querySelector('.reportPause')?.value||0),
-    hours:+(d.querySelector('.reportHours')?.value||0)
+    hours:parseHoursValue(d.querySelector('.reportHours')?.value||'0')
   })).filter(e=>e.name||e.role||e.start||e.end);
 }
 
@@ -3189,8 +3241,8 @@ $('reportAddEmployee')?.addEventListener('click',()=>addReportEmployee());
 function continueTagesberichtEmployees(){
   const entries=collectReportEmployees();
   if(!entries.length){ alert('Bitte mindestens einen Mitarbeiter auswählen.'); return; }
-  const incomplete=entries.some(e=>!e.name||!e.service||!e.role||!e.start||!e.end);
-  if(incomplete){ alert('Bitte Mitarbeiter, Leistung, Funktion, Arbeitsbeginn und Arbeitsende vollständig auswählen.'); return; }
+  const incomplete=entries.some(e=>!e.name||!e.role||!(e.hours>0)||((e.start&&!e.end)||(!e.start&&e.end)));
+  if(incomplete){ alert('Bitte Mitarbeiter, Funktion und Stunden vollständig eintragen. Arbeitsbeginn und Arbeitsende müssen zusammen angegeben werden.'); return; }
   reportEmployeeEntries=entries;
   initTagesberichtWorks();
   show('tagesberichtWorks',{replaceHistory:false});

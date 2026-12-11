@@ -5300,3 +5300,17 @@ button[class*="Tile"] {
   margin-left:auto !important;
   flex:0 0 auto !important;
 }
+
+/* Tagesbericht-Mitarbeiter: gleiche kompakte Darstellung und Eingabelogik wie Tagelohn */
+.reportEmployeeCard.reportEmployeeCompact{padding:10px 12px!important;border-radius:12px!important;background:#fff!important}
+.reportEmployeeCard.reportEmployeeCompact .employeeCompactHead{display:grid;grid-template-columns:minmax(0,1fr) 92px 34px;align-items:center;gap:8px}
+.reportEmployeeCard.reportEmployeeCompact .employeeCompactIdentity{min-width:0;display:flex;flex-direction:column;gap:3px}
+.reportEmployeeCard.reportEmployeeCompact .reportCompactName{font-size:15px;line-height:1.25;color:#1f2732;overflow:hidden;text-overflow:ellipsis}
+.reportEmployeeCard.reportEmployeeCompact .employeeCompactService{font-size:12px;color:var(--muted);padding-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reportEmployeeCard.reportEmployeeCompact .employeeHoursLabel{margin:0!important;font-size:11px!important;text-align:center}
+.reportEmployeeCard.reportEmployeeCompact .reportHours{margin:3px 0 0!important;padding:7px 5px!important;min-height:38px!important;text-align:center;font-size:16px!important;font-weight:750!important;background:#eef7f0;color:#1f5d3d}
+.reportEmployeeCard.reportEmployeeCompact .reportEmployeeDelete{position:static;width:32px;height:32px;padding:0!important;border:0;border-radius:50%;background:#f4f6f8;color:#7b838d;font-size:20px;line-height:1;cursor:pointer}
+.reportEmployeeCard.reportEmployeeCompact .reportTimeGrid{margin-top:5px;gap:7px!important}
+.reportEmployeeCard.reportEmployeeCompact .reportTimeGrid label{margin:4px 0 0!important;font-size:11px!important}
+.reportEmployeeCard.reportEmployeeCompact .reportTimeGrid select{margin-top:3px!important;padding:7px 8px!important;min-height:36px!important;font-size:13px!important;border-radius:8px!important}
+@media(max-width:420px){.reportEmployeeCard.reportEmployeeCompact .employeeCompactHead{grid-template-columns:minmax(0,1fr) 78px 30px}.reportEmployeeCard.reportEmployeeCompact .reportTimeGrid{gap:5px!important}.reportEmployeeCard.reportEmployeeCompact .reportTimeGrid select{font-size:12px!important;padding-left:5px!important;padding-right:5px!important}}
