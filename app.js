@@ -1643,7 +1643,7 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
       <div class="materialPickerStep" id="tagelohnMaterialStep">Schritt 1 · Art</div>
       <h2 id="tagelohnMaterialPopupTitle">Eintrag hinzufügen</h2>
       <div id="tagelohnMaterialBody"></div>
-      <div class="materialPickerActions"><button type="button" id="tagelohnMaterialBack" class="secondary" style="display:none">Zurück</button><button type="button" id="tagelohnMaterialCancel" class="secondary">Abbrechen</button></div>
+      <div class="materialPickerActions"><button type="button" id="tagelohnMaterialBack" class="secondary" style="display:none">Zurück</button></div>
     </div>`;document.body.append(modal);
   }
   const title=modal.querySelector('#tagelohnMaterialPopupTitle'),step=modal.querySelector('#tagelohnMaterialStep'),body=modal.querySelector('#tagelohnMaterialBody'),back=modal.querySelector('#tagelohnMaterialBack');
@@ -1780,12 +1780,8 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
   const saveEntry=(label)=>{addSelectedEntry(label);close();};
   const showOtherService=()=>{stage='other';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 2 · Sonstige Leistung';title.textContent='Sonstige Leistung eingeben';body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';selectedUnit='Stk';body.innerHTML=`<label class="tagelohnMaterialField">Bezeichnung<input id="tagelohnOtherName" type="text" autocomplete="off" placeholder="z. B. An- und Abfahrt"></label><label class="materialQuantityLabel">Menge<input id="tagelohnOtherQty" type="text" inputmode="none" autocomplete="off" placeholder="Menge eingeben" readonly></label><div class="tagelohnMaterialUnitLabel">Einheit auswählen</div><div class="tagelohnMaterialUnits" id="tagelohnOtherUnits"></div><button type="button" class="primary materialPickerAdd" id="tagelohnOtherAdd">Leistung übernehmen</button>`;const qty=body.querySelector('#tagelohnOtherQty');qty.onclick=()=>openKeypad(qty);const units=body.querySelector('#tagelohnOtherUnits');['Stk','m','lfm','qm','cbm','Sack'].forEach(unit=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit'+(unit===selectedUnit?' selected':'');b.textContent=unit;b.onclick=()=>{selectedUnit=unit;units.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));};units.append(b);});body.querySelector('#tagelohnOtherAdd').onclick=()=>{const name=body.querySelector('#tagelohnOtherName').value.trim(),raw=qty.value.trim().replace(',','.');if(!name){alert('Bitte eine Bezeichnung eingeben.');return;}if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}saveEntry(`${name} – ${String(Number(raw)).replace('.',',')} ${selectedUnit}`);};};
   back.onclick=()=>{if(stage==='shaft'){if(shaftStage==='quantity')showShaftItems(shaftType==='Uponorschacht'?shaftCatalog['Uponor-Schacht'].groups[shaftGroup]:shaftCatalog[shaftType]);else if(shaftStage==='items'){if(shaftType==='Uponorschacht')showShaftGroups();else showShaftDn();}else if(shaftStage==='groups'||shaftStage==='dn')showShaftTypes();else showMaterialGroups();}else if(stage==='channel')showMaterialGroups();else if(stage==='materialGroups')showType();else if(stage==='category'){if(catalogNavStack.length)showCatalogNode(catalogNavStack.pop());else showMaterialGroups();}else if(stage==='diameter')showChannelTypes();else if(stage==='materials'){if(catalogNavStack.length)showCatalogNode(catalogNavStack.pop());else showMaterialGroups();}else if(stage==='other')showType();};
-  // Das X oben rechts verhält sich wie „Zurück“: eine Ebene zurück, ohne Rückfrage.
-  // Nur auf der ersten Auswahl-Ebene wird der gesamte Materialdialog geschlossen.
-  modal.querySelector('.servicePickerClose').onclick=()=>{
-    if(back.style.display!=='none') back.click();
-    else close();
-  };
+  // Das X oben rechts schließt den gesamten Materialdialog sofort.
+  modal.querySelector('.servicePickerClose').onclick=close;
   modal.classList.add('open');showType();
 }
 
