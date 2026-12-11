@@ -21,7 +21,6 @@ const $=x=>document.getElementById(x);
       overlay.querySelector('#appNoticeMessage').textContent = String(message ?? 'Bitte prüfe deine Eingabe.');
       const close = () => { overlay?.remove(); overlay = null; };
       overlay.querySelector('#appNoticeOk').addEventListener('click', close);
-      overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
       document.body.append(overlay);
       overlay.querySelector('#appNoticeOk').focus();
     } catch (error) {
@@ -393,7 +392,6 @@ function initWeatherLocationHelp(){
   const overlay=$('weatherLocationHelp');
   $('weatherLocationHelpButton')?.addEventListener('click',()=>{if(overlay)overlay.hidden=false;});
   $('weatherHelpClose')?.addEventListener('click',()=>{if(overlay)overlay.hidden=true;});
-  overlay?.addEventListener('click',e=>{if(e.target===overlay)overlay.hidden=true;});
 }
 function normalizeAddress(address){
   return String(address||'').replaceAll('\n',' ').replace(/\s+/g,' ').trim();
@@ -1147,6 +1145,24 @@ function ensureTagelohnPageHeading(id){
   heading.textContent='Tagelohn';
   screen.insertBefore(heading,screen.firstChild);
 }
+const tagesberichtHeadingScreens = new Set([
+  'tagesbericht','tagesberichtEmployees','tagesberichtWorks','tagesberichtSummary'
+]);
+function ensureTagesberichtPageHeading(id){
+  const screen=$(id);
+  if(!screen)return;
+  if(id==='tagesberichtHome'){
+    const homeTitle=screen.querySelector('.moduleHeader h2');
+    if(homeTitle)homeTitle.textContent='Tagesbericht';
+    return;
+  }
+  if(!tagesberichtHeadingScreens.has(id))return;
+  if(screen.querySelector(':scope > .tagesberichtPageHeading'))return;
+  const heading=document.createElement('div');
+  heading.className='tagelohnPageHeading tagesberichtPageHeading';
+  heading.textContent='Tagesbericht';
+  screen.insertBefore(heading,screen.firstChild);
+}
 function show(id, options={}){
   // Das Unterschriften-Popup darf beim Bildschirmwechsel niemals offen bleiben.
   const reportModal=document.getElementById('reportSignatureModal');
@@ -1168,6 +1184,7 @@ function show(id, options={}){
   const screen=$(id);
   if(screen) screen.classList.add('active');
   ensureTagelohnPageHeading(id);
+  ensureTagesberichtPageHeading(id);
   // Beim Öffnen immer die aktuelle Nachweisliste neu aufbauen.
   if(id==='tagelohnHome' && typeof renderTagelohnHome==='function'){
     renderTagelohnHome();
@@ -1407,7 +1424,6 @@ function openCustomerEdit(customerId){
   const drawProjects=()=>{const list=overlay.querySelector('#editCustomerProjectList');list.innerHTML='';if(!draft.projects.length){list.innerHTML='<p class="hint">Noch keine Bauvorhaben angelegt.</p>';return;}draft.projects.forEach((project,index)=>{const row=document.createElement('div');row.className='customerEditProjectRow';const label=document.createElement('span');label.textContent=project;const remove=document.createElement('button');remove.type='button';remove.textContent='Entfernen';remove.onclick=()=>{draft.projects.splice(index,1);drawProjects()};row.append(label,remove);list.append(row)});};
   drawProjects();
   overlay.querySelector('.customerEditClose').onclick=close;overlay.querySelector('#editCustomerCancel').onclick=close;
-  overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
   overlay.querySelector('#editCustomerAddProject').onclick=()=>{const input=overlay.querySelector('#editCustomerProjectName'),value=input.value.trim();if(!value)return;if(draft.projects.some(p=>p.toLowerCase()===value.toLowerCase())){alert('Dieses Bauvorhaben gibt es bereits.');return}draft.projects.push(value);input.value='';drawProjects()};
   overlay.querySelector('#editCustomerSave').onclick=()=>{
     const name=overlay.querySelector('#editCustomerName').value.trim(),address=overlay.querySelector('#editCustomerAddress').value.trim(),email=overlay.querySelector('#editCustomerEmail').value.trim();
@@ -1758,7 +1774,6 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
   const saveEntry=(label)=>{addSelectedEntry(label);close();};
   const showOtherService=()=>{stage='other';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 2 · Sonstige Leistung';title.textContent='Sonstige Leistung eingeben';body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';selectedUnit='Stk';body.innerHTML=`<label class="tagelohnMaterialField">Bezeichnung<input id="tagelohnOtherName" type="text" autocomplete="off" placeholder="z. B. An- und Abfahrt"></label><label class="materialQuantityLabel">Menge<input id="tagelohnOtherQty" type="text" inputmode="none" autocomplete="off" placeholder="Menge eingeben" readonly></label><div class="tagelohnMaterialUnitLabel">Einheit auswählen</div><div class="tagelohnMaterialUnits" id="tagelohnOtherUnits"></div><button type="button" class="primary materialPickerAdd" id="tagelohnOtherAdd">Leistung übernehmen</button>`;const qty=body.querySelector('#tagelohnOtherQty');qty.onclick=()=>openKeypad(qty);const units=body.querySelector('#tagelohnOtherUnits');['Stk','m','lfm','qm','cbm','Sack'].forEach(unit=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit'+(unit===selectedUnit?' selected':'');b.textContent=unit;b.onclick=()=>{selectedUnit=unit;units.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));};units.append(b);});body.querySelector('#tagelohnOtherAdd').onclick=()=>{const name=body.querySelector('#tagelohnOtherName').value.trim(),raw=qty.value.trim().replace(',','.');if(!name){alert('Bitte eine Bezeichnung eingeben.');return;}if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}saveEntry(`${name} – ${String(Number(raw)).replace('.',',')} ${selectedUnit}`);};};
   back.onclick=()=>{if(stage==='shaft'){if(shaftStage==='quantity')showShaftItems(shaftType==='Uponorschacht'?shaftCatalog['Uponor-Schacht'].groups[shaftGroup]:shaftCatalog[shaftType]);else if(shaftStage==='items'){if(shaftType==='Uponorschacht')showShaftGroups();else showShaftDn();}else if(shaftStage==='groups'||shaftStage==='dn')showShaftTypes();else showMaterialGroups();}else if(stage==='channel')showMaterialGroups();else if(stage==='materialGroups')showType();else if(stage==='category'){if(catalogNavStack.length)showCatalogNode(catalogNavStack.pop());else showMaterialGroups();}else if(stage==='diameter')showChannelTypes();else if(stage==='materials'){if(catalogNavStack.length)showCatalogNode(catalogNavStack.pop());else showMaterialGroups();}else if(stage==='other')showType();};
-  modal.querySelector('#tagelohnMaterialCancel').onclick=close;modal.querySelector('.servicePickerClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close();};
   modal.classList.add('open');showType();
 }
 
@@ -1782,7 +1797,6 @@ function openItemEditor(input, kind){
   overlay.append(modal);document.body.append(overlay);
   const close=()=>overlay.remove();
   modal.querySelector('.itemEditClose').onclick=close;modal.querySelector('.itemEditCancel').onclick=close;
-  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
   modal.querySelector('.itemEditSave').onclick=()=>{
     const newName=modal.querySelector('.itemEditName').value.trim();
     if(!newName){alert('Bitte eine Bezeichnung eingeben.');return;}
@@ -2107,7 +2121,6 @@ function askPdfShareOutcome(count=1){
     </section>`;
     const finish=value=>{overlay.remove();resolve(value);};
     overlay.querySelectorAll('[data-result]').forEach(button=>button.addEventListener('click',()=>finish(button.dataset.result)));
-    overlay.addEventListener('click',event=>{if(event.target===overlay)finish('cancel');});
     document.body.append(overlay);
   });
 }
@@ -2129,7 +2142,6 @@ function openSendWizard(){
     overlay.innerHTML='<section class="transferModal" role="dialog" aria-modal="true" aria-labelledby="transferModalTitle"><button type="button" class="transferModalClose" aria-label="Schließen">×</button><div class="transferModalStep" id="transferModalStep"></div><h2 id="transferModalTitle"></h2><div id="transferModalBody"></div><div class="transferModalActions"><button type="button" class="secondary" id="transferModalBack">Zurück</button><button type="button" class="primary" id="transferModalNext">Weiter</button></div></section>';
     document.body.append(overlay);
     overlay.querySelector('.transferModalClose').onclick=()=>overlay.remove();
-    overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
   }
   const state={customer:null,project:null,step:1,selected:[]};
   const title=overlay.querySelector('#transferModalTitle'),step=overlay.querySelector('#transferModalStep'),body=overlay.querySelector('#transferModalBody'),back=overlay.querySelector('#transferModalBack'),next=overlay.querySelector('#transferModalNext');
@@ -3492,7 +3504,6 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
     const close = () => { overlay.classList.remove('open'); activeSelect = null; };
     overlay.querySelector('.universalSelectClose').addEventListener('click', close);
     overlay.querySelector('.universalSelectCancel').addEventListener('click', close);
-    overlay.addEventListener('click', e => { if(e.target === overlay) close(); });
     overlay.querySelector('.universalSelectSearch').addEventListener('input', e => {
       const q = e.target.value.trim().toLocaleLowerCase('de');
       overlay.querySelectorAll('.universalSelectOption').forEach(b => {

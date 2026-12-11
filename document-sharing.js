@@ -110,8 +110,7 @@
       <div class="shareModalBody">${content}</div></section>`;
     document.body.appendChild(modal);
     modal.querySelector('.shareClose').onclick = closeModal;
-    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-  }
+    }
   async function openShareManager(type) {
     currentUser = await signedInUser();
     await loadProfiles();
