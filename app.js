@@ -1157,11 +1157,15 @@ function ensureTagesberichtPageHeading(id){
     return;
   }
   if(!tagesberichtHeadingScreens.has(id))return;
-  if(screen.querySelector(':scope > .tagesberichtPageHeading'))return;
-  const heading=document.createElement('div');
-  heading.className='tagelohnPageHeading tagesberichtPageHeading';
+  let heading=screen.querySelector(':scope > .tagesberichtPageHeading');
+  if(!heading){
+    heading=document.createElement('div');
+    heading.className='tagelohnPageHeading tagesberichtPageHeading';
+    screen.insertBefore(heading,screen.firstChild);
+  }
+  // Auf der Zusammenfassungsseite steht die Bezeichnung direkt in der Hauptüberschrift.
+  // Bestehende Überschriften ebenfalls aktualisieren, damit ältere DOM-Zustände nicht bleiben.
   heading.textContent=id==='tagesberichtSummary'?'Tagesbericht Zusammenfassung':'Tagesbericht';
-  screen.insertBefore(heading,screen.firstChild);
 }
 function show(id, options={}){
   // Das Unterschriften-Popup darf beim Bildschirmwechsel niemals offen bleiben.

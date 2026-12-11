@@ -17,3 +17,6 @@ Version 178: Schließen-X im Stunden-Zahlenfeld rot mit weißem X; Größe und P
 
 
 Version 179: Einheitliche Überschrift „Tagelohn“ auf allen Hauptseiten des Tagelohn-Bereichs ergänzt.
+
+
+Version 184: Auf der Zusammenfassungsseite des Tagesberichts lautet die feste Seitenüberschrift jetzt „Tagesbericht Zusammenfassung“. Der zusätzliche obere Zurück-Button wurde entfernt; die untere Navigation bleibt unverändert. Cache-Versionen für CSS und JavaScript wurden aktualisiert.
