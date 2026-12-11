@@ -5314,3 +5314,13 @@ button[class*="Tile"] {
 .reportEmployeeCard.reportEmployeeCompact .reportTimeGrid label{margin:4px 0 0!important;font-size:11px!important}
 .reportEmployeeCard.reportEmployeeCompact .reportTimeGrid select{margin-top:3px!important;padding:7px 8px!important;min-height:36px!important;font-size:13px!important;border-radius:8px!important}
 @media(max-width:420px){.reportEmployeeCard.reportEmployeeCompact .employeeCompactHead{grid-template-columns:minmax(0,1fr) 78px 30px}.reportEmployeeCard.reportEmployeeCompact .reportTimeGrid{gap:5px!important}.reportEmployeeCard.reportEmployeeCompact .reportTimeGrid select{font-size:12px!important;padding-left:5px!important;padding-right:5px!important}}
+
+/* v176: X zum Schließen des Stunden-Popup-Zahlenfelds */
+#hoursKeypad .hoursKeypadActions{display:flex;align-items:center;gap:8px;}
+#hoursKeypad .hoursKeypadHead .hoursKeypadClose{
+  min-width:42px !important;width:42px !important;height:42px !important;
+  padding:0 !important;border:1px solid #d7dee7 !important;
+  border-radius:12px !important;background:#eef2f6 !important;
+  color:#344054 !important;font-size:28px !important;font-weight:500 !important;
+  line-height:1 !important;
+}

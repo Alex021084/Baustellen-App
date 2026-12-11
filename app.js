@@ -138,7 +138,7 @@ function ensureHoursKeypad(){
   panel.className='hoursKeypad';
   panel.setAttribute('aria-label','Stunden eingeben');
   panel.innerHTML=`
-    <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><button type="button" data-hours-key="done" aria-label="Stundeneingabe bestätigen">➜</button></div>
+    <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><div class="hoursKeypadActions"><button type="button" class="hoursKeypadClose" data-hours-key="close" aria-label="Zahlenfeld schließen">×</button><button type="button" data-hours-key="done" aria-label="Stundeneingabe bestätigen">➜</button></div></div>
     <div class="hoursKeypadDisplay" aria-live="polite">0</div>
     <div class="hoursKeypadGrid">
       ${['1','2','3','4','5','6','7','8','9',',','0','back'].map(k=>`<button type="button" data-hours-key="${k}">${k==='back'?'⌫':k}</button>`).join('')}
@@ -151,7 +151,9 @@ function ensureHoursKeypad(){
     const key=e.target.closest('[data-hours-key]')?.dataset.hoursKey;
     if(!key||!activeHoursInput)return;
     let value=activeHoursInput.value||'';
-    if(key==='done'){
+    if(key==='close' || key==='done'){
+      // X schließt das Zahlenfeld ohne die grüne Bestätigung auszulösen.
+      // Die bereits eingegebenen Ziffern bleiben im Feld erhalten.
       panel.classList.remove('open');
       activeHoursInput.blur();
       activeHoursInput=null;
