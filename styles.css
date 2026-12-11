@@ -5460,3 +5460,10 @@ button[class*="Tile"] {
   .tagelohnEmployeeWizardDialog .tagelohnEmployeeIdentity strong{font-size:23px !important;}
   .tagelohnEmployeeWizardDialog .tagelohnEmployeeIdentity span{font-size:16px !important;}
 }
+
+/* v191: Lösch-X im Tagelohn-Archiv etwas weiter nach außen setzen,
+   damit mehr Abstand zu „Datei öffnen“ und „Sichern/Teilen“ entsteht. */
+#archive .reportRow.swipeTarget > .swipeWrap > .swipeDelete{
+  width:52px!important;
+  right:0!important;
+}

@@ -26,3 +26,6 @@ Version 185: Das Material-Mengen-Zahlenfeld im Tagelohn hat oben rechts ein schw
 
 
 Version 186: Das X oben rechts in jedem Material-Auswahl-Popup führt ohne Bestätigungsabfrage eine Ebene zurück. Auf der ersten Auswahl-Ebene schließt es den Dialog. Bereits eingetragene Mengen bleiben beim Zurücknavigieren erhalten. Das X des Material-Popups ist dunkel auf grauem Kreis.
+
+
+Version 191: Der rote Löschbutton (X) in den Tagelohn-Nachweisen wurde etwas weiter nach außen versetzt, damit mehr Abstand zu „Datei öffnen“ und „Sichern/Teilen“ entsteht. Sonstige Anordnung und Funktionen bleiben unverändert. Cache-Versionen für CSS und JavaScript wurden aktualisiert.
