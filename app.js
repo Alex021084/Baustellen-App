@@ -3039,7 +3039,7 @@ function renderTagesberichtSummary(d=collectTagesbericht()){
     </div>
     <div class="reportSummarySection"><h3>Mitarbeiter</h3>${emp||'<div class="empty">Keine Mitarbeiter eingetragen.</div>'}</div>
     <div class="reportSummarySection"><h3>Ausgeführte Arbeiten</h3>${list(d.works)}</div>
-    <div class="reportSummarySection"><h3>Materiallieferung</h3>${list(d.materials)}</div>`;
+    <div class="reportSummarySection"><h3>Material / Sonstige Leistung</h3>${list(d.materials)}</div>`;
 }
 async function saveTagesberichtAndPdf(requireSignature=false){
   const signed=hasReportSignature();
@@ -3218,7 +3218,7 @@ async function createTagesberichtPdf(data){
         const continuation=pdf.addPage([page.getWidth(),page.getHeight()]);
         reportSignaturePage=continuation;
         const pageW=continuation.getWidth(),pageH=continuation.getHeight();
-        continuation.drawText('Materiallieferung – Fortsetzung',{x:55,y:pageH-72,size:18,font:bold});
+        continuation.drawText('Material / Sonstige Leistung – Fortsetzung',{x:55,y:pageH-72,size:18,font:bold});
         continuation.drawImage(logo,{x:pageW-180,y:pageH-145,width:112,height:81});
         continuation.drawText(`${data.customer||'Tagesbericht'} · ${formatDate(data.date)}`,{x:55,y:pageH-105,size:10,font:normal});
         if(data.project)textOnPage(continuation,`Bauvorhaben: ${data.project}`,55,pageH-125,pageW-250,9.5,normal);
@@ -3236,7 +3236,7 @@ async function createTagesberichtPdf(data){
           usedHeight+=item.rowHeight;
           // Keine Trennlinien zwischen den Materialpositionen.
         });
-        continuation.drawText(`Materiallieferung · Fortsetzung ${pageIndex+1} von ${chunks.length}`,{x:55,y:35,size:8,font:normal});
+        continuation.drawText(`Material / Sonstige Leistung · Fortsetzung ${pageIndex+1} von ${chunks.length}`,{x:55,y:35,size:8,font:normal});
       });
     }
     if(data.signature&&data.signature.length>100){
