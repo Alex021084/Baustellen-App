@@ -2464,6 +2464,7 @@ body.tagelohn-clean #appNav button small {
 /* Button-Auswahl für Leistungen und Funktionen im Mitarbeiter-Popup */
 .servicePickerDialog{position:relative}
 .servicePickerClose{position:absolute;right:0;top:0;border:0;border-radius:50%;width:48px;height:48px;font-size:30px;background:#eef1f6;color:#1687f8}
+#tagelohnMaterialEntryPopup .servicePickerClose{color:#334155;background:#eef1f6;}
 .servicePickerButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:22px 0}
 .serviceChoiceButton{min-height:64px;padding:12px 10px;border:2px solid #d1d7e0;border-radius:18px;background:#f7f8fa;color:#182235;font-size:17px;font-weight:700;cursor:pointer}
 .serviceChoiceButton:active,.serviceChoiceButton.selected{border-color:#1687f8;background:#eaf4ff}

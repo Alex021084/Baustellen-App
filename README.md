@@ -23,3 +23,6 @@ Version 184: Auf der Zusammenfassungsseite des Tagesberichts lautet die feste Se
 
 
 Version 185: Das Material-Mengen-Zahlenfeld im Tagelohn hat oben rechts ein schwarzes X im grauen Kreis und unten einen grünen Button „Übernehmen“. Das X verwirft die aktuelle Eingabe; „Übernehmen“ bestätigt sie.
+
+
+Version 186: Das X oben rechts in jedem Material-Auswahl-Popup führt ohne Bestätigungsabfrage eine Ebene zurück. Auf der ersten Auswahl-Ebene schließt es den Dialog. Bereits eingetragene Mengen bleiben beim Zurücknavigieren erhalten. Das X des Material-Popups ist dunkel auf grauem Kreis.
