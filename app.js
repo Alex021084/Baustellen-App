@@ -1127,6 +1127,25 @@ function addReportService(){
   reportEmployeeRoles.push(value);persistReportRoles();$('reportServiceName').value='';renderReportServices();
 }
 let previousScreen='home';
+const tagelohnHeadingScreens = new Set([
+  'archive','customers','services','employeeManager',
+  'editor','summaryScreen','tagelohnPdfPreview','signatureScreen'
+]);
+function ensureTagelohnPageHeading(id){
+  const screen=$(id);
+  if(!screen)return;
+  if(id==='tagelohnHome'){
+    const homeTitle=screen.querySelector('.moduleHeader h2');
+    if(homeTitle)homeTitle.textContent='Tagelohn';
+    return;
+  }
+  if(!tagelohnHeadingScreens.has(id))return;
+  if(screen.querySelector(':scope > .tagelohnPageHeading'))return;
+  const heading=document.createElement('div');
+  heading.className='tagelohnPageHeading';
+  heading.textContent='Tagelohn';
+  screen.insertBefore(heading,screen.firstChild);
+}
 function show(id, options={}){
   // Das Unterschriften-Popup darf beim Bildschirmwechsel niemals offen bleiben.
   const reportModal=document.getElementById('reportSignatureModal');
@@ -1147,6 +1166,7 @@ function show(id, options={}){
   document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
   const screen=$(id);
   if(screen) screen.classList.add('active');
+  ensureTagelohnPageHeading(id);
   // Beim Öffnen immer die aktuelle Nachweisliste neu aufbauen.
   if(id==='tagelohnHome' && typeof renderTagelohnHome==='function'){
     renderTagelohnHome();

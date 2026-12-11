@@ -5350,3 +5350,23 @@ button[class*="Tile"] {
   background:#dc2626 !important;
   color:#fff !important;
 }
+
+
+/* v179: Einheitliche Überschrift auf allen Seiten des Tagelohn-Bereichs */
+.tagelohnPageHeading {
+  display:block !important;
+  width:100% !important;
+  margin:0 0 22px !important;
+  padding:0 !important;
+  color:#17212b !important;
+  font-size:26px !important;
+  line-height:1.2 !important;
+  font-weight:800 !important;
+  text-align:left !important;
+}
+#tagelohnHome.active .moduleHeader h2 {
+  color:#17212b !important;
+  font-size:26px !important;
+  line-height:1.2 !important;
+  font-weight:800 !important;
+}

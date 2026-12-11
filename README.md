@@ -14,3 +14,6 @@ Version 177: Schließen-X im Stunden-Zahlenfeld jetzt gleich groß und grün wie
 
 
 Version 178: Schließen-X im Stunden-Zahlenfeld rot mit weißem X; Größe und Position bleiben wie in Version 177.
+
+
+Version 179: Einheitliche Überschrift „Tagelohn“ auf allen Hauptseiten des Tagelohn-Bereichs ergänzt.
