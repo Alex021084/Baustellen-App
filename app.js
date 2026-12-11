@@ -138,11 +138,12 @@ function ensureHoursKeypad(){
   panel.className='hoursKeypad';
   panel.setAttribute('aria-label','Stunden eingeben');
   panel.innerHTML=`
-    <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><div class="hoursKeypadActions"><button type="button" class="hoursKeypadClose" data-hours-key="close" aria-label="Zahlenfeld schließen">×</button><button type="button" data-hours-key="done" aria-label="Stundeneingabe bestätigen">➜</button></div></div>
+    <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><div class="hoursKeypadActions"><button type="button" class="hoursKeypadClose" data-hours-key="close" aria-label="Zahlenfeld schließen">×</button></div></div>
     <div class="hoursKeypadDisplay" aria-live="polite">0</div>
     <div class="hoursKeypadGrid">
       ${['1','2','3','4','5','6','7','8','9',',','0','back'].map(k=>`<button type="button" data-hours-key="${k}">${k==='back'?'⌫':k}</button>`).join('')}
-    </div>`;
+    </div>
+    <button type="button" class="hoursKeypadApply" data-hours-key="apply">Übernehmen</button>`;
   document.body.append(panel);
   panel.addEventListener('pointerdown',e=>e.preventDefault());
   const display=panel.querySelector('.hoursKeypadDisplay');
@@ -151,7 +152,7 @@ function ensureHoursKeypad(){
     const key=e.target.closest('[data-hours-key]')?.dataset.hoursKey;
     if(!key||!activeHoursInput)return;
     let value=activeHoursInput.value||'';
-    if(key==='close' || key==='done'){
+    if(key==='close' || key==='apply'){
       // X schließt das Zahlenfeld ohne die grüne Bestätigung auszulösen.
       // Die bereits eingegebenen Ziffern bleiben im Feld erhalten.
       panel.classList.remove('open');
@@ -581,7 +582,7 @@ function addReportEmployee(){
   };
   modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;
   modal.querySelector('#reportEmployeeWizardCancel').onclick=cancel;
-  modal.onclick=e=>{if(e.target===modal)cancel();};
+  // Das Fenster bleibt offen, wenn außerhalb des Dialogs getippt wird. Schließen nur über X/Abbrechen.
   next.onclick=()=>{
     if(stage!==3)return;
     const start=body.querySelector('#reportWizardStart').value,end=body.querySelector('#reportWizardEnd').value,pause=Number(body.querySelector('#reportWizardPause').value||0);
@@ -1522,7 +1523,7 @@ function openServicePicker(kind,onChoose,onCancel,selected=''){
   const cancel=()=>{modal.classList.remove('open');onCancel?.();};
   modal.querySelector('#servicePickerCancel').onclick=cancel;
   modal.querySelector('.servicePickerClose').onclick=cancel;
-  modal.onclick=e=>{if(e.target===modal)cancel();};
+  // Das Fenster bleibt offen, wenn außerhalb des Dialogs getippt wird. Schließen nur über X/Abbrechen.
   if(!list.length){alert(isReport?'Bitte lege zuerst unter Verwaltung eine Funktion für den Tagesbericht an.':'Bitte lege zuerst unter Verwaltung eine Tagelohn-Leistung an.');onCancel?.();return;}
   modal.classList.add('open');
 }
@@ -1585,7 +1586,7 @@ function addEmp(){
       <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
     ['wizardEmployeeStart','wizardEmployeeEnd','wizardEmployeePause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateWizardHours));
   };
-  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;modal.querySelector('#tagelohnEmployeeWizardCancel').onclick=cancel;modal.onclick=e=>{if(e.target===modal)cancel();};
+  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;modal.querySelector('#tagelohnEmployeeWizardCancel').onclick=cancel; // Kein Schließen durch Tippen außerhalb des Fensters.
   next.onclick=()=>{
     if(stage!==3)return;
     const start=body.querySelector('#wizardEmployeeStart').value,end=body.querySelector('#wizardEmployeeEnd').value,pause=Number(body.querySelector('#wizardEmployeePause').value||0);

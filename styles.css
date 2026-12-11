@@ -5370,3 +5370,35 @@ button[class*="Tile"] {
   line-height:1.2 !important;
   font-weight:800 !important;
 }
+
+
+/* v180: Stunden-Popup – nur explizit schließen/übernehmen; kein Pfeil-Button */
+#hoursKeypad .hoursKeypadHead .hoursKeypadClose{
+  width:48px !important;
+  min-width:48px !important;
+  height:48px !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:50% !important;
+  background:#eef2f6 !important;
+  color:#344054 !important;
+  font-size:29px !important;
+  font-weight:500 !important;
+  line-height:1 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+}
+#hoursKeypad .hoursKeypadApply{
+  display:block !important;
+  width:100% !important;
+  min-height:50px !important;
+  margin-top:10px !important;
+  border:0 !important;
+  border-radius:12px !important;
+  background:#16834b !important;
+  color:#fff !important;
+  font-size:18px !important;
+  font-weight:750 !important;
+  touch-action:manipulation;
+}
