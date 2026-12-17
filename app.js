@@ -21,7 +21,6 @@ const $=x=>document.getElementById(x);
       overlay.querySelector('#appNoticeMessage').textContent = String(message ?? 'Bitte prüfe deine Eingabe.');
       const close = () => { overlay?.remove(); overlay = null; };
       overlay.querySelector('#appNoticeOk').addEventListener('click', close);
-      overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
       document.body.append(overlay);
       overlay.querySelector('#appNoticeOk').focus();
     } catch (error) {
@@ -138,11 +137,12 @@ function ensureHoursKeypad(){
   panel.className='hoursKeypad';
   panel.setAttribute('aria-label','Stunden eingeben');
   panel.innerHTML=`
-    <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><button type="button" data-hours-key="done" aria-label="Stundeneingabe bestätigen">➜</button></div>
+    <div class="hoursKeypadHead"><strong>Stunden eingeben</strong><div class="hoursKeypadActions"><button type="button" class="hoursKeypadClose" data-hours-key="close" aria-label="Zahlenfeld schließen">×</button></div></div>
     <div class="hoursKeypadDisplay" aria-live="polite">0</div>
     <div class="hoursKeypadGrid">
       ${['1','2','3','4','5','6','7','8','9',',','0','back'].map(k=>`<button type="button" data-hours-key="${k}">${k==='back'?'⌫':k}</button>`).join('')}
-    </div>`;
+    </div>
+    <button type="button" class="hoursKeypadApply" data-hours-key="apply">Übernehmen</button>`;
   document.body.append(panel);
   panel.addEventListener('pointerdown',e=>e.preventDefault());
   const display=panel.querySelector('.hoursKeypadDisplay');
@@ -151,7 +151,9 @@ function ensureHoursKeypad(){
     const key=e.target.closest('[data-hours-key]')?.dataset.hoursKey;
     if(!key||!activeHoursInput)return;
     let value=activeHoursInput.value||'';
-    if(key==='done'){
+    if(key==='close' || key==='apply'){
+      // X schließt das Zahlenfeld ohne die grüne Bestätigung auszulösen.
+      // Die bereits eingegebenen Ziffern bleiben im Feld erhalten.
       panel.classList.remove('open');
       activeHoursInput.blur();
       activeHoursInput=null;
@@ -167,7 +169,7 @@ function ensureHoursKeypad(){
   });
 }
 document.addEventListener('focusin',e=>{
-  if(!e.target.matches('.hours, #wizardEmployeeHours'))return;
+  if(!e.target.matches('.hours, .reportHours, #wizardEmployeeHours, #reportWizardHours'))return;
   ensureHoursKeypad();
   activeHoursInput=e.target;
   const keypad=document.getElementById('hoursKeypad');
@@ -175,7 +177,7 @@ document.addEventListener('focusin',e=>{
   keypad.classList.add('open');
 });
 document.addEventListener('focusout',e=>{
-  if(!e.target.matches('.hours, #wizardEmployeeHours'))return;
+  if(!e.target.matches('.hours, .reportHours, #wizardEmployeeHours, #reportWizardHours'))return;
   // A pointer interaction on the keypad is prevented from stealing focus.
   setTimeout(()=>{if(!activeHoursInput)document.getElementById('hoursKeypad')?.classList.remove('open');},0);
 });
@@ -390,7 +392,6 @@ function initWeatherLocationHelp(){
   const overlay=$('weatherLocationHelp');
   $('weatherLocationHelpButton')?.addEventListener('click',()=>{if(overlay)overlay.hidden=false;});
   $('weatherHelpClose')?.addEventListener('click',()=>{if(overlay)overlay.hidden=true;});
-  overlay?.addEventListener('click',e=>{if(e.target===overlay)overlay.hidden=true;});
 }
 function normalizeAddress(address){
   return String(address||'').replaceAll('\n',' ').replace(/\s+/g,' ').trim();
@@ -503,12 +504,8 @@ function reportEmployeeOptions(selected=''){
 function reportRoleOptions(selected=''){
   return '<option value="">— Funktion auswählen —</option>'+reportEmployeeRoles.map(r=>`<option value="${esc(r)}"${r===selected?' selected':''}>${esc(r)}</option>`).join('');
 }
-function reportTimeOptions(selected=''){
-  return timeOptions(selected);
-}
-function reportPauseOptions(selected=0){
-  return pauseOptions(selected);
-}
+function reportTimeOptions(selected=''){ return timeOptions(selected); }
+function reportPauseOptions(selected=0){ return pauseOptions(selected); }
 function calcReportEmployeeCard(card){
   const s=card.querySelector('.reportStart')?.value||'', e=card.querySelector('.reportEnd')?.value||'', p=+(card.querySelector('.reportPause')?.value||0);
   const out=card.querySelector('.reportHours');
@@ -516,38 +513,94 @@ function calcReportEmployeeCard(card){
   if(s&&e){
     const a=s.split(':').map(Number), b=e.split(':').map(Number);
     const m=b[0]*60+b[1]-a[0]*60-a[1]-p;
-    out.value=m>=0?(m/60).toFixed(2):'';
-  }else out.value='';
+    if(m>=0) out.value=(m/60).toFixed(2).replace('.',',');
+    else out.value='';
+  }
 }
-function addReportEmployee(entry={}){
-  const wrap=$('reportEmployeeEntries');
-  if(!wrap)return;
-  const d=document.createElement('div'); d.className='reportEmployeeCard';
-  d.innerHTML=`<button type="button" class="reportEmployeeDelete" aria-label="Mitarbeiter entfernen">×</button>
-    <div class="reportEmployeeTitle">Mitarbeiter</div>
-    <label>Mitarbeiter<select class="reportName" aria-label="Mitarbeiter auswählen">${reportEmployeeOptions(entry.name||'')}</select></label>
-    <input class="reportServiceValue" type="hidden" value="${esc(entry.role||'')}"><div class="reportSelectedService">Funktion: <strong>${esc(entry.role||'Noch nicht ausgewählt')}</strong></div>
-    <div class="grid grid3 reportTimeGrid">
-      <label>Arbeitsbeginn<select class="reportStart timeSelect" aria-label="Arbeitsbeginn auswählen">${reportTimeOptions(entry.start||'')}</select></label>
-      <label>Arbeitsende<select class="reportEnd timeSelect" aria-label="Arbeitsende auswählen">${reportTimeOptions(entry.end||'')}</select></label>
-      <label>Pause<select class="reportPause" aria-label="Pause auswählen">${reportPauseOptions(entry.pause??0)}</select></label>
-    </div>
-    <label class="reportHoursLabel">Gesamt (Std.)<input class="reportHours" type="number" step="0.25" readonly value="${entry.hours??''}"></label>`;
-  d.querySelector('.reportEmployeeDelete').onclick=()=>{d.remove(); if(!document.querySelector('#reportEmployeeEntries .reportEmployeeCard')) addReportEmployee();};
-  d.querySelector('.reportName').addEventListener('change',()=>{
-    if(!d.querySelector('.reportName').value){d.querySelector('.reportServiceValue').value='';d.querySelector('.reportSelectedService strong').textContent='Noch nicht ausgewählt';return;}
-    openServicePicker('report',selected=>{d.querySelector('.reportServiceValue').value=selected;d.querySelector('.reportSelectedService strong').textContent=selected;},()=>{d.querySelector('.reportName').value='';d.querySelector('.reportServiceValue').value='';d.querySelector('.reportSelectedService strong').textContent='Noch nicht ausgewählt';},entry.role||'');
+function renderReportEmployeeEntry(entry={}){
+  const wrap=$('reportEmployeeEntries'); if(!wrap)return;
+  const d=document.createElement('div'); d.className='reportEmployeeCard reportEmployeeCompact';
+  d.innerHTML=`<div class="employeeCompactHead">
+    <div class="employeeCompactIdentity"><strong class="reportCompactName">${esc(entry.name||'')}</strong><span class="employeeCompactService">${esc(entry.role||'Funktion auswählen')}</span></div>
+    <label class="employeeHoursLabel">Std.<input class="reportHours" type="text" inputmode="none" autocomplete="off" aria-label="Stunden" placeholder="7,5" value="${String(entry.hours??'').replace('.',',')}"></label>
+    <button type="button" class="reportEmployeeDelete" aria-label="Mitarbeiter entfernen">×</button>
+  </div>
+  <input class="reportName" type="hidden" value="${esc(entry.name||'')}"><input class="reportServiceValue" type="hidden" value="${esc(entry.role||'')}">
+  <div class="grid grid3 reportTimeGrid employeeCompactTimes">
+    <label>Arbeitsbeginn<select class="reportStart timeSelect" aria-label="Arbeitsbeginn auswählen">${reportTimeOptions(entry.start||'')}</select></label>
+    <label>Arbeitsende<select class="reportEnd timeSelect" aria-label="Arbeitsende auswählen">${reportTimeOptions(entry.end||'')}</select></label>
+    <label>Pause<select class="reportPause" aria-label="Pause auswählen">${reportPauseOptions(entry.pause??0)}</select></label>
+  </div>`;
+  d.querySelector('.reportEmployeeDelete').onclick=()=>d.remove();
+  ['reportStart','reportEnd','reportPause'].forEach(c=>d.querySelector('.'+c).addEventListener('change',()=>calcReportEmployeeCard(d)));
+  d.querySelector('.reportHours').addEventListener('change',ev=>{
+    const v=parseHoursValue(ev.target.value);
+    if(v>24){alert('Bitte höchstens 24 Stunden eingeben.');ev.target.value='';}
   });
-  ['reportStart','reportEnd','reportPause'].forEach(c=>d.querySelector('.'+c).oninput=()=>calcReportEmployeeCard(d));
   wrap.appendChild(d);
-  calcReportEmployeeCard(d);
+}
+function addReportEmployee(){
+  if(!employees.length){alert('Bitte lege zuerst unter Verwaltung mindestens einen Mitarbeiter an.');return;}
+  let modal=document.getElementById('reportEmployeeWizard');
+  if(!modal){
+    modal=document.createElement('div');modal.id='reportEmployeeWizard';modal.className='tagelohnEmployeeWizardOverlay';
+    modal.innerHTML=`<div class="tagelohnEmployeeWizardDialog" role="dialog" aria-modal="true" aria-labelledby="reportEmployeeWizardTitle">
+      <button type="button" class="tagelohnEmployeeWizardClose" aria-label="Schließen">×</button>
+      <div class="tagelohnEmployeeWizardStep" id="reportEmployeeWizardStep">Mitarbeiter</div>
+      <h2 id="reportEmployeeWizardTitle">Mitarbeiter auswählen</h2>
+      <div id="reportEmployeeWizardBody"></div>
+      <div class="tagelohnEmployeeWizardActions"><button type="button" class="secondary" id="reportEmployeeWizardCancel">Abbrechen</button><button type="button" class="primary" id="reportEmployeeWizardNext" style="display:none">Mitarbeiter hinzufügen</button></div>
+    </div>`;document.body.append(modal);
+  }
+  let stage=1,name='',role='';
+  const body=modal.querySelector('#reportEmployeeWizardBody'),title=modal.querySelector('#reportEmployeeWizardTitle'),step=modal.querySelector('#reportEmployeeWizardStep'),next=modal.querySelector('#reportEmployeeWizardNext');
+  const close=()=>modal.classList.remove('open');
+  const cancel=()=>close();
+  const showRole=()=>{
+    stage=2;step.textContent='Schritt 2 von 3 · Funktion';title.textContent='Funktion auswählen';next.style.display='none';
+    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong></p><div class="tagelohnActivityChoices reportFunctionChoices"></div>`;
+    const choices=body.querySelector('.reportFunctionChoices');
+    if(!reportEmployeeRoles.length){alert('Bitte lege zuerst unter Verwaltung eine Funktion für den Tagesbericht an.');renderStage1();return;}
+    reportEmployeeRoles.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='tagelohnActivityChoice';b.textContent=v;b.onclick=()=>{role=v;showTimeEntry();};choices.append(b);});
+  };
+  const calculateHours=()=>{
+    const s=body.querySelector('#reportWizardStart').value,e=body.querySelector('#reportWizardEnd').value,p=Number(body.querySelector('#reportWizardPause').value||0);
+    if(!s||!e)return;
+    const [sh,sm]=s.split(':').map(Number),[eh,em]=e.split(':').map(Number),minutes=eh*60+em-sh*60-sm-p;
+    if(minutes>=0)body.querySelector('#reportWizardHours').value=(minutes/60).toFixed(2).replace('.',',');
+    else {body.querySelector('#reportWizardHours').value='';alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');}
+  };
+  const showTimeEntry=()=>{
+    stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
+    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(role)}</p>
+      <label class="wizardHoursTop">Stunden<input id="reportWizardHours" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" readonly aria-label="Stunden über das App-Zahlenfeld eingeben" placeholder="z. B. 7,5"></label>
+      <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="reportWizardStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="reportWizardEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="reportWizardPause">${pauseOptions(0)}</select></label></div>
+      <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
+    ['reportWizardStart','reportWizardEnd','reportWizardPause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateHours));
+  };
+  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;
+  modal.querySelector('#reportEmployeeWizardCancel').onclick=cancel;
+  // Das Fenster bleibt offen, wenn außerhalb des Dialogs getippt wird. Schließen nur über X/Abbrechen.
+  next.onclick=()=>{
+    if(stage!==3)return;
+    const start=body.querySelector('#reportWizardStart').value,end=body.querySelector('#reportWizardEnd').value,pause=Number(body.querySelector('#reportWizardPause').value||0);
+    const raw=body.querySelector('#reportWizardHours').value.trim().replace(',','.'),value=Number(raw);
+    if(!raw||!Number.isFinite(value)||value<=0||value>24){alert('Bitte eine gültige Stundenzahl zwischen 0 und 24 eingeben oder Arbeitsbeginn und -ende auswählen.');return;}
+    if((start&&!end)||(!start&&end)){alert('Bitte Arbeitsbeginn und Arbeitsende vollständig eingeben.');return;}
+    if(start&&end){const [sh,sm]=start.split(':').map(Number),[eh,em]=end.split(':').map(Number);if(eh*60+em-sh*60-sm-pause<0){alert('Das Arbeitsende liegt vor dem Arbeitsbeginn.');return;}}
+    renderReportEmployeeEntry({name,role,start,end,pause,hours:value.toFixed(2).replace('.',',')});close();
+  };
+  function renderStage1(){
+    stage=1;step.textContent='Schritt 1 von 3 · Mitarbeiter';title.textContent='Mitarbeiter auswählen';next.style.display='none';
+    body.innerHTML='<div class="tagelohnEmployeeChoices reportEmployeeChoices" aria-label="Mitarbeiterliste"></div>';
+    const list=body.querySelector('.reportEmployeeChoices');
+    employees.forEach(employee=>{const b=document.createElement('button');b.type='button';b.className='tagelohnEmployeeChoice';b.textContent=employee;b.onclick=()=>{name=employee;showRole();};list.append(b);});
+  }
+  renderStage1();modal.classList.add('open');
 }
 function initTagesberichtEmployees(){
-  const wrap=$('reportEmployeeEntries');
-  if(!wrap)return;
-  wrap.innerHTML='';
-  reportEmployeeEntries=[];
-  addReportEmployee();
+  const wrap=$('reportEmployeeEntries'); if(!wrap)return;
+  wrap.innerHTML='';reportEmployeeEntries=[];
 }
 
 let reportWorkEntries=[];
@@ -580,7 +633,7 @@ function collectReportEmployees(){
     start:d.querySelector('.reportStart')?.value||'',
     end:d.querySelector('.reportEnd')?.value||'',
     pause:+(d.querySelector('.reportPause')?.value||0),
-    hours:+(d.querySelector('.reportHours')?.value||0)
+    hours:parseHoursValue(d.querySelector('.reportHours')?.value||'0')
   })).filter(e=>e.name||e.role||e.start||e.end);
 }
 
@@ -1073,6 +1126,47 @@ function addReportService(){
   reportEmployeeRoles.push(value);persistReportRoles();$('reportServiceName').value='';renderReportServices();
 }
 let previousScreen='home';
+const tagelohnHeadingScreens = new Set([
+  'archive','customers','services','employeeManager',
+  'editor','summaryScreen','tagelohnPdfPreview','signatureScreen'
+]);
+function ensureTagelohnPageHeading(id){
+  const screen=$(id);
+  if(!screen)return;
+  if(id==='tagelohnHome'){
+    const homeTitle=screen.querySelector('.moduleHeader h2');
+    if(homeTitle)homeTitle.textContent='Tagelohn';
+    return;
+  }
+  if(!tagelohnHeadingScreens.has(id))return;
+  if(screen.querySelector(':scope > .tagelohnPageHeading'))return;
+  const heading=document.createElement('div');
+  heading.className='tagelohnPageHeading';
+  heading.textContent='Tagelohn';
+  screen.insertBefore(heading,screen.firstChild);
+}
+const tagesberichtHeadingScreens = new Set([
+  'tagesbericht','tagesberichtEmployees','tagesberichtWorks','tagesberichtSummary'
+]);
+function ensureTagesberichtPageHeading(id){
+  const screen=$(id);
+  if(!screen)return;
+  if(id==='tagesberichtHome'){
+    const homeTitle=screen.querySelector('.moduleHeader h2');
+    if(homeTitle)homeTitle.textContent='Tagesbericht';
+    return;
+  }
+  if(!tagesberichtHeadingScreens.has(id))return;
+  let heading=screen.querySelector(':scope > .tagesberichtPageHeading');
+  if(!heading){
+    heading=document.createElement('div');
+    heading.className='tagelohnPageHeading tagesberichtPageHeading';
+    screen.insertBefore(heading,screen.firstChild);
+  }
+  // Auf der Zusammenfassungsseite steht die Bezeichnung direkt in der Hauptüberschrift.
+  // Bestehende Überschriften ebenfalls aktualisieren, damit ältere DOM-Zustände nicht bleiben.
+  heading.textContent=id==='tagesberichtSummary'?'Tagesbericht Zusammenfassung':'Tagesbericht';
+}
 function show(id, options={}){
   // Das Unterschriften-Popup darf beim Bildschirmwechsel niemals offen bleiben.
   const reportModal=document.getElementById('reportSignatureModal');
@@ -1093,6 +1187,8 @@ function show(id, options={}){
   document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
   const screen=$(id);
   if(screen) screen.classList.add('active');
+  ensureTagelohnPageHeading(id);
+  ensureTagesberichtPageHeading(id);
   // Beim Öffnen immer die aktuelle Nachweisliste neu aufbauen.
   if(id==='tagelohnHome' && typeof renderTagelohnHome==='function'){
     renderTagelohnHome();
@@ -1332,7 +1428,6 @@ function openCustomerEdit(customerId){
   const drawProjects=()=>{const list=overlay.querySelector('#editCustomerProjectList');list.innerHTML='';if(!draft.projects.length){list.innerHTML='<p class="hint">Noch keine Bauvorhaben angelegt.</p>';return;}draft.projects.forEach((project,index)=>{const row=document.createElement('div');row.className='customerEditProjectRow';const label=document.createElement('span');label.textContent=project;const remove=document.createElement('button');remove.type='button';remove.textContent='Entfernen';remove.onclick=()=>{draft.projects.splice(index,1);drawProjects()};row.append(label,remove);list.append(row)});};
   drawProjects();
   overlay.querySelector('.customerEditClose').onclick=close;overlay.querySelector('#editCustomerCancel').onclick=close;
-  overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
   overlay.querySelector('#editCustomerAddProject').onclick=()=>{const input=overlay.querySelector('#editCustomerProjectName'),value=input.value.trim();if(!value)return;if(draft.projects.some(p=>p.toLowerCase()===value.toLowerCase())){alert('Dieses Bauvorhaben gibt es bereits.');return}draft.projects.push(value);input.value='';drawProjects()};
   overlay.querySelector('#editCustomerSave').onclick=()=>{
     const name=overlay.querySelector('#editCustomerName').value.trim(),address=overlay.querySelector('#editCustomerAddress').value.trim(),email=overlay.querySelector('#editCustomerEmail').value.trim();
@@ -1448,7 +1543,7 @@ function openServicePicker(kind,onChoose,onCancel,selected=''){
   const cancel=()=>{modal.classList.remove('open');onCancel?.();};
   modal.querySelector('#servicePickerCancel').onclick=cancel;
   modal.querySelector('.servicePickerClose').onclick=cancel;
-  modal.onclick=e=>{if(e.target===modal)cancel();};
+  // Das Fenster bleibt offen, wenn außerhalb des Dialogs getippt wird. Schließen nur über X/Abbrechen.
   if(!list.length){alert(isReport?'Bitte lege zuerst unter Verwaltung eine Funktion für den Tagesbericht an.':'Bitte lege zuerst unter Verwaltung eine Tagelohn-Leistung an.');onCancel?.();return;}
   modal.classList.add('open');
 }
@@ -1482,7 +1577,7 @@ function addEmp(){
       <div class="tagelohnEmployeeWizardStep" id="tagelohnEmployeeWizardStep">Schritt 1 von 3</div>
       <h2 id="tagelohnEmployeeWizardTitle">Mitarbeiter auswählen</h2>
       <div id="tagelohnEmployeeWizardBody"></div>
-      <div class="tagelohnEmployeeWizardActions"><button type="button" class="secondary" id="tagelohnEmployeeWizardCancel">Abbrechen</button><button type="button" class="primary" id="tagelohnEmployeeWizardNext" style="display:none">Mitarbeiter hinzufügen</button></div>
+      <div class="tagelohnEmployeeWizardActions"><button type="button" class="primary" id="tagelohnEmployeeWizardNext" style="display:none">Mitarbeiter hinzufügen</button></div>
     </div>`;document.body.append(modal);
   }
   let stage=1,name='',service='';
@@ -1505,13 +1600,13 @@ function addEmp(){
   };
   const showTimeEntry=()=>{
     stage=3;step.textContent='Schritt 3 von 3 · Arbeitszeit';title.textContent='Arbeitszeit eintragen';next.style.display='inline-flex';next.textContent='Mitarbeiter hinzufügen';
-    body.innerHTML=`<p class="hint"><strong>${esc(name)}</strong> · ${esc(service)}</p>
-      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 7,5"></label>
+    body.innerHTML=`<p class="hint tagelohnEmployeeIdentity"><strong>${esc(name)}</strong><span> · ${esc(service)}</span></p>
+      <label class="wizardHoursTop">Stunden<input id="wizardEmployeeHours" type="text" inputmode="none" autocomplete="off" placeholder="z. B. 7,5"></label>
       <div class="tagelohnTimeFields"><label>Arbeitsbeginn<select id="wizardEmployeeStart" class="timeSelect">${timeOptions('')}</select></label><label>Arbeitsende<select id="wizardEmployeeEnd" class="timeSelect">${timeOptions('')}</select></label><label>Pause<select id="wizardEmployeePause">${pauseOptions(0)}</select></label></div>
       <p class="wizardHoursHint">Die Stunden werden automatisch berechnet, sobald Beginn und Ende eingetragen sind. Du kannst sie oben auch direkt ändern.</p>`;
     ['wizardEmployeeStart','wizardEmployeeEnd','wizardEmployeePause'].forEach(id=>body.querySelector('#'+id).addEventListener('change',calculateWizardHours));
   };
-  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel;modal.querySelector('#tagelohnEmployeeWizardCancel').onclick=cancel;modal.onclick=e=>{if(e.target===modal)cancel();};
+  modal.querySelector('.tagelohnEmployeeWizardClose').onclick=cancel; // Schließen ausschließlich über das X oben rechts.
   next.onclick=()=>{
     if(stage!==3)return;
     const start=body.querySelector('#wizardEmployeeStart').value,end=body.querySelector('#wizardEmployeeEnd').value,pause=Number(body.querySelector('#wizardEmployeePause').value||0);
@@ -1548,7 +1643,7 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
       <div class="materialPickerStep" id="tagelohnMaterialStep">Schritt 1 · Art</div>
       <h2 id="tagelohnMaterialPopupTitle">Eintrag hinzufügen</h2>
       <div id="tagelohnMaterialBody"></div>
-      <div class="materialPickerActions"><button type="button" id="tagelohnMaterialBack" class="secondary" style="display:none">Zurück</button><button type="button" id="tagelohnMaterialCancel" class="secondary">Abbrechen</button></div>
+      <div class="materialPickerActions"><button type="button" id="tagelohnMaterialBack" class="secondary" style="display:none">Zurück</button></div>
     </div>`;document.body.append(modal);
   }
   const title=modal.querySelector('#tagelohnMaterialPopupTitle'),step=modal.querySelector('#tagelohnMaterialStep'),body=modal.querySelector('#tagelohnMaterialBody'),back=modal.querySelector('#tagelohnMaterialBack');
@@ -1598,14 +1693,16 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
     document.getElementById('tagelohnGlobalNumpad')?.remove();
     const panel=document.createElement('div');panel.id='tagelohnGlobalNumpad';panel.className='tagelohnNumpad tagelohnGlobalNumpad';
     panel.setAttribute('role','group');panel.setAttribute('aria-label',isDn?'Nennweite eingeben':'Materialmenge eingeben');
-    panel.innerHTML=`<div class="tagelohnNumpadHead"><strong>${isDn?'Nennweite':'Menge eingeben'}</strong><button type="button" class="tagelohnNumpadConfirm" aria-label="Eingabe bestätigen">➜</button></div><div class="tagelohnNumpadDisplay" aria-live="polite">${input.value||'0'}</div><div class="tagelohnNumpadKeys">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-key="${k}">${k}</button>`).join('')}</div>`;
+    const initialValue=input.value;
+    panel.innerHTML=`<div class="tagelohnNumpadHead"><strong>${isDn?'Nennweite':'Menge eingeben'}</strong><button type="button" class="tagelohnNumpadClose" aria-label="Zahlenfeld schließen">×</button></div><div class="tagelohnNumpadDisplay" aria-live="polite">${input.value||'0'}</div><div class="tagelohnNumpadKeys">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-key="${k}">${k}</button>`).join('')}</div><button type="button" class="tagelohnNumpadApply">Übernehmen</button>`;
     panel.classList.add('open');
     document.body.append(panel);
     panel.addEventListener('pointerdown',e=>e.preventDefault());
     const display=panel.querySelector('.tagelohnNumpadDisplay');
     const syncDisplay=()=>{display.textContent=input.value||'0';};
     panel.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.key;if(k==='⌫')input.value=input.value.slice(0,-1);else if(k===','){if(!isDn&&!input.value.includes(','))input.value+=(input.value?'': '0')+',';}else if(/^\d$/.test(k))input.value+=k;syncDisplay();});
-    panel.querySelector('.tagelohnNumpadConfirm').onclick=()=>{panel.remove();activeQty=null;if(isDn){const v=input.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;showMaterials();}}else input.dispatchEvent(new Event('input',{bubbles:true}));};
+    panel.querySelector('.tagelohnNumpadClose').onclick=()=>{input.value=initialValue;panel.remove();activeQty=null;};
+    panel.querySelector('.tagelohnNumpadApply').onclick=()=>{panel.remove();activeQty=null;if(isDn){const v=input.value.trim().replace(/^DN\s*/i,'');if(v){diameter='DN '+v;showMaterials();}}else input.dispatchEvent(new Event('input',{bubbles:true}));};
   };
   const showMaterials=()=>{stage='materials';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 4 · Artikel und Mengen';title.textContent=category.name+(diameter?' · '+diameter:'');body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';body.innerHTML='';if(!(category.items||[]).length){body.innerHTML='<p class="hint">In dieser Kategorie sind noch keine Materialien hinterlegt.</p>';return;}
     const list=document.createElement('div');list.className='tagelohnMaterialArticleList';
@@ -1683,7 +1780,8 @@ function openTagelohnMaterialPopup(onMaterialSelected=null){
   const saveEntry=(label)=>{addSelectedEntry(label);close();};
   const showOtherService=()=>{stage='other';body.classList.remove('tagelohnCategoryChoices');step.textContent='Schritt 2 · Sonstige Leistung';title.textContent='Sonstige Leistung eingeben';body.classList.remove('tagelohnTypeChoices');back.style.display='inline-flex';selectedUnit='Stk';body.innerHTML=`<label class="tagelohnMaterialField">Bezeichnung<input id="tagelohnOtherName" type="text" autocomplete="off" placeholder="z. B. An- und Abfahrt"></label><label class="materialQuantityLabel">Menge<input id="tagelohnOtherQty" type="text" inputmode="none" autocomplete="off" placeholder="Menge eingeben" readonly></label><div class="tagelohnMaterialUnitLabel">Einheit auswählen</div><div class="tagelohnMaterialUnits" id="tagelohnOtherUnits"></div><button type="button" class="primary materialPickerAdd" id="tagelohnOtherAdd">Leistung übernehmen</button>`;const qty=body.querySelector('#tagelohnOtherQty');qty.onclick=()=>openKeypad(qty);const units=body.querySelector('#tagelohnOtherUnits');['Stk','m','lfm','qm','cbm','Sack'].forEach(unit=>{const b=document.createElement('button');b.type='button';b.className='tagelohnMaterialUnit'+(unit===selectedUnit?' selected':'');b.textContent=unit;b.onclick=()=>{selectedUnit=unit;units.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));};units.append(b);});body.querySelector('#tagelohnOtherAdd').onclick=()=>{const name=body.querySelector('#tagelohnOtherName').value.trim(),raw=qty.value.trim().replace(',','.');if(!name){alert('Bitte eine Bezeichnung eingeben.');return;}if(!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){alert('Bitte eine gültige Menge eingeben.');return;}saveEntry(`${name} – ${String(Number(raw)).replace('.',',')} ${selectedUnit}`);};};
   back.onclick=()=>{if(stage==='shaft'){if(shaftStage==='quantity')showShaftItems(shaftType==='Uponorschacht'?shaftCatalog['Uponor-Schacht'].groups[shaftGroup]:shaftCatalog[shaftType]);else if(shaftStage==='items'){if(shaftType==='Uponorschacht')showShaftGroups();else showShaftDn();}else if(shaftStage==='groups'||shaftStage==='dn')showShaftTypes();else showMaterialGroups();}else if(stage==='channel')showMaterialGroups();else if(stage==='materialGroups')showType();else if(stage==='category'){if(catalogNavStack.length)showCatalogNode(catalogNavStack.pop());else showMaterialGroups();}else if(stage==='diameter')showChannelTypes();else if(stage==='materials'){if(catalogNavStack.length)showCatalogNode(catalogNavStack.pop());else showMaterialGroups();}else if(stage==='other')showType();};
-  modal.querySelector('#tagelohnMaterialCancel').onclick=close;modal.querySelector('.servicePickerClose').onclick=close;modal.onclick=e=>{if(e.target===modal)close();};
+  // Das X oben rechts schließt den gesamten Materialdialog sofort.
+  modal.querySelector('.servicePickerClose').onclick=close;
   modal.classList.add('open');showType();
 }
 
@@ -1707,7 +1805,6 @@ function openItemEditor(input, kind){
   overlay.append(modal);document.body.append(overlay);
   const close=()=>overlay.remove();
   modal.querySelector('.itemEditClose').onclick=close;modal.querySelector('.itemEditCancel').onclick=close;
-  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
   modal.querySelector('.itemEditSave').onclick=()=>{
     const newName=modal.querySelector('.itemEditName').value.trim();
     if(!newName){alert('Bitte eine Bezeichnung eingeben.');return;}
@@ -2032,7 +2129,6 @@ function askPdfShareOutcome(count=1){
     </section>`;
     const finish=value=>{overlay.remove();resolve(value);};
     overlay.querySelectorAll('[data-result]').forEach(button=>button.addEventListener('click',()=>finish(button.dataset.result)));
-    overlay.addEventListener('click',event=>{if(event.target===overlay)finish('cancel');});
     document.body.append(overlay);
   });
 }
@@ -2040,8 +2136,10 @@ function markReportsShareOutcome(indexes,outcome){
   const timestamp=new Date().toISOString();
   indexes.forEach(i=>{if(!reports[i])return;
     const base={...reports[i],pdfCreated:true,pdfCreatedAt:reports[i].pdfCreatedAt||timestamp};
-    if(outcome==='sent')reports[i]={...base,sent:true,sentAt:timestamp,onedriveSaved:false,onedriveSavedAt:null};
-    if(outcome==='saved')reports[i]={...base,onedriveSaved:true,onedriveSavedAt:timestamp,sent:false,sentAt:null};
+    // Versand und OneDrive-Sicherung sind unabhängige Nachweise:
+    // eine neue Bestätigung darf den jeweils anderen Status nicht löschen.
+    if(outcome==='sent')reports[i]={...base,sent:true,sentAt:timestamp};
+    if(outcome==='saved')reports[i]={...base,onedriveSaved:true,onedriveSavedAt:timestamp};
   });
 }
 
@@ -2052,7 +2150,6 @@ function openSendWizard(){
     overlay.innerHTML='<section class="transferModal" role="dialog" aria-modal="true" aria-labelledby="transferModalTitle"><button type="button" class="transferModalClose" aria-label="Schließen">×</button><div class="transferModalStep" id="transferModalStep"></div><h2 id="transferModalTitle"></h2><div id="transferModalBody"></div><div class="transferModalActions"><button type="button" class="secondary" id="transferModalBack">Zurück</button><button type="button" class="primary" id="transferModalNext">Weiter</button></div></section>';
     document.body.append(overlay);
     overlay.querySelector('.transferModalClose').onclick=()=>overlay.remove();
-    overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
   }
   const state={customer:null,project:null,step:1,selected:[]};
   const title=overlay.querySelector('#transferModalTitle'),step=overlay.querySelector('#transferModalStep'),body=overlay.querySelector('#transferModalBody'),back=overlay.querySelector('#transferModalBack'),next=overlay.querySelector('#transferModalNext');
@@ -2433,16 +2530,18 @@ function render(){
       const signedTime=r.signedAt?` – ${esc(new Date(r.signedAt).toLocaleString('de-DE'))}`:'';
       const signedBadge=`<span class="reportStatus ${signed?'isSigned':'isDraft'}">${signed?`✓ Unterschrieben${signedTime}`:'Nicht unterschrieben'}</span>`;
       const pdfTime=r.pdfCreatedAt?` – ${esc(new Date(r.pdfCreatedAt).toLocaleString('de-DE'))}`:'';
-      const pdfBadge=r.sent
-        ? `<span class="reportStatus isShareConfirmed">✓ PDF als E-Mail verschickt – ${esc(new Date(r.sentAt).toLocaleString('de-DE'))}</span>`
-        : r.onedriveSaved
-          ? `<span class="reportStatus isShareConfirmed">✓ PDF in OneDrive gesichert – ${esc(new Date(r.onedriveSavedAt).toLocaleString('de-DE'))}</span>`
-          : r.pdfCreated
+      const pdfBadge=(!r.sent&&!r.onedriveSaved)
+        ? (r.pdfCreated
             ? `<span class="reportStatus isPdfCreated">✓ PDF erstellt${pdfTime}</span>`
-            : `<span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>`;
-      const sentBadge='';
-      const onedriveBadge='';
-      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div><div class="reportStatusLine"><div class="reportStatusStack">${signedBadge}${pdfBadge}${sentBadge}${onedriveBadge}</div></div></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>PDF senden</button></div>`}`;
+            : `<span class="reportStatus isPdfMissing">PDF noch nicht erstellt</span>`)
+        : '';
+      const sentBadge=r.sent
+        ? `<span class="reportStatus isShareConfirmed">✓ PDF per E-Mail gesendet – ${esc(r.sentAt?new Date(r.sentAt).toLocaleString('de-DE'):'Zeit unbekannt')}</span>`
+        : '';
+      const onedriveBadge=r.onedriveSaved
+        ? `<span class="reportStatus isShareConfirmed">✓ PDF auf OneDrive gespeichert – ${esc(r.onedriveSavedAt?new Date(r.onedriveSavedAt).toLocaleString('de-DE'):'Zeit unbekannt')}</span>`
+        : '';
+      row.innerHTML=`${reportSelectionMode?`<label class="reportBulkCheck"><input type="checkbox" ${selectedReportIndexes.has(i)?'checked':''} aria-label="Tagelohn auswählen"></label>`:''}<div class="reportMain"><div class="reportTopLine"><div class="reportDateLine"><strong>${esc(formatDate(r.date)||'Ohne Datum')}</strong></div>${reportSelectionMode?'':`<div class="reportRowActions"><button type="button" class="openReport">Datei öffnen</button><button type="button" class="sendReportPdf" ${r.pdfCreated===true?'':'disabled title="PDF wurde noch nicht erstellt"'}>Sichern/Teilen</button></div>`}</div><div class="reportStatusLine"><div class="reportStatusStack">${signedBadge}${pdfBadge}${sentBadge}${onedriveBadge}</div></div></div>`;
       if(reportSelectionMode){
         const checkbox=row.querySelector('input[type="checkbox"]');
         checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedReportIndexes.add(i);else selectedReportIndexes.delete(i);render();});
@@ -2936,7 +3035,7 @@ function renderTagesberichtSummary(d=collectTagesbericht()){
     </div>
     <div class="reportSummarySection"><h3>Mitarbeiter</h3>${emp||'<div class="empty">Keine Mitarbeiter eingetragen.</div>'}</div>
     <div class="reportSummarySection"><h3>Ausgeführte Arbeiten</h3>${list(d.works)}</div>
-    <div class="reportSummarySection"><h3>Materiallieferung</h3>${list(d.materials)}</div>`;
+    <div class="reportSummarySection"><h3>Material / Sonstige Leistung</h3>${list(d.materials)}</div>`;
 }
 async function saveTagesberichtAndPdf(requireSignature=false){
   const signed=hasReportSignature();
@@ -3009,10 +3108,8 @@ async function createTagesberichtPdf(data){
 
     // Koordinaten exakt an der vom Nutzer gelieferten Muster-PDF ausgerichtet.
     // PDF-Seite: 668.54 × 946.07 pt; PDF-Lib-Koordinaten haben den Ursprung unten links.
-    // Kundenname und Bauvorhaben gemeinsam im Feld „Bauvorhaben“ ausgeben,
-    // damit der Auftraggeber auf dem PDF sofort erkennbar ist.
-    const projectLabel=[data.customer,data.project].map(v=>String(v||'').trim()).filter(Boolean).join(' – ');
-    text(projectLabel,199.2,651.4,9.5,bold,405);
+    // Bauvorhaben: rechts neben dem gedruckten Label im vorgesehenen Feld.
+    text(data.project,199.2,651.4,9.5,bold,405);
 
     // Datum direkt unter der Überschrift zentriert ergänzen.
     const dateText=`${formatDate(data.date)}`;
@@ -3117,10 +3214,10 @@ async function createTagesberichtPdf(data){
         const continuation=pdf.addPage([page.getWidth(),page.getHeight()]);
         reportSignaturePage=continuation;
         const pageW=continuation.getWidth(),pageH=continuation.getHeight();
-        continuation.drawText('Materiallieferung – Fortsetzung',{x:55,y:pageH-72,size:18,font:bold});
+        continuation.drawText('Material / Sonstige Leistung – Fortsetzung',{x:55,y:pageH-72,size:18,font:bold});
         continuation.drawImage(logo,{x:pageW-180,y:pageH-145,width:112,height:81});
         continuation.drawText(`${data.customer||'Tagesbericht'} · ${formatDate(data.date)}`,{x:55,y:pageH-105,size:10,font:normal});
-        if(data.project)textOnPage(continuation,`Bauvorhaben: ${[data.customer,data.project].map(v=>String(v||'').trim()).filter(Boolean).join(' – ')}`,55,pageH-125,pageW-250,9.5,normal);
+        if(data.project)textOnPage(continuation,`Bauvorhaben: ${data.project}`,55,pageH-125,pageW-250,9.5,normal);
         continuation.drawLine({start:{x:55,y:pageH-150},end:{x:pageW-55,y:pageH-150},thickness:0.8,color:rgb(0.75,0.79,0.83)});
         continuation.drawText('Pos.',{x:58,y:pageH-174,size:9.5,font:bold});
         continuation.drawText('Menge',{x:105,y:pageH-174,size:9.5,font:bold});
@@ -3135,7 +3232,7 @@ async function createTagesberichtPdf(data){
           usedHeight+=item.rowHeight;
           // Keine Trennlinien zwischen den Materialpositionen.
         });
-        continuation.drawText(`Materiallieferung · Fortsetzung ${pageIndex+1} von ${chunks.length}`,{x:55,y:35,size:8,font:normal});
+        continuation.drawText(`Material / Sonstige Leistung · Fortsetzung ${pageIndex+1} von ${chunks.length}`,{x:55,y:35,size:8,font:normal});
       });
     }
     if(data.signature&&data.signature.length>100){
@@ -3187,8 +3284,8 @@ $('reportAddEmployee')?.addEventListener('click',()=>addReportEmployee());
 function continueTagesberichtEmployees(){
   const entries=collectReportEmployees();
   if(!entries.length){ alert('Bitte mindestens einen Mitarbeiter auswählen.'); return; }
-  const incomplete=entries.some(e=>!e.name||!e.service||!e.role||!e.start||!e.end);
-  if(incomplete){ alert('Bitte Mitarbeiter, Leistung, Funktion, Arbeitsbeginn und Arbeitsende vollständig auswählen.'); return; }
+  const incomplete=entries.some(e=>!e.name||!e.role||!(e.hours>0)||((e.start&&!e.end)||(!e.start&&e.end)));
+  if(incomplete){ alert('Bitte Mitarbeiter, Funktion und Stunden vollständig eintragen. Arbeitsbeginn und Arbeitsende müssen zusammen angegeben werden.'); return; }
   reportEmployeeEntries=entries;
   initTagesberichtWorks();
   show('tagesberichtWorks',{replaceHistory:false});
@@ -3415,7 +3512,6 @@ window.addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector
     const close = () => { overlay.classList.remove('open'); activeSelect = null; };
     overlay.querySelector('.universalSelectClose').addEventListener('click', close);
     overlay.querySelector('.universalSelectCancel').addEventListener('click', close);
-    overlay.addEventListener('click', e => { if(e.target === overlay) close(); });
     overlay.querySelector('.universalSelectSearch').addEventListener('input', e => {
       const q = e.target.value.trim().toLocaleLowerCase('de');
       overlay.querySelectorAll('.universalSelectOption').forEach(b => {
