@@ -3001,6 +3001,12 @@ function showSavedTagesbericht(r){
   show('tagesberichtSummary');
 }
 
+function reportProjectCustomerLabel(data){
+  const customer=cleanCustomerDisplayName(data?.customer||'');
+  const project=String(data?.project||'').trim();
+  return [customer,project].filter(Boolean).join(' – ');
+}
+
 function collectTagesbericht(){
   const customerId=$('reportCustomerSelect')?.value||'';
   const selectedCustomer=customers.find(c=>String(c.id)===String(customerId));
@@ -3029,7 +3035,7 @@ function renderTagesberichtSummary(d=collectTagesbericht()){
     <div class="reportSummaryGrid">
       <div><span>Datum</span><b>${esc(formatDate(d.date)||'—')}</b></div>
       <div><span>Kunde</span><b>${esc(d.customer||'—')}</b></div>
-      <div class="wide"><span>Bauvorhaben</span><b>${esc(d.project||'—')}</b></div>
+      <div class="wide"><span>Bauvorhaben</span><b>${esc(reportProjectCustomerLabel(d)||'—')}</b></div>
       <div><span>🌡️ Temperatur</span><b>${esc(d.temperature)}</b></div>
       <div><span>🌧️ Niederschlag</span><b>${esc(d.precipitation)}</b></div>
     </div>
@@ -3109,7 +3115,7 @@ async function createTagesberichtPdf(data){
     // Koordinaten exakt an der vom Nutzer gelieferten Muster-PDF ausgerichtet.
     // PDF-Seite: 668.54 × 946.07 pt; PDF-Lib-Koordinaten haben den Ursprung unten links.
     // Bauvorhaben: rechts neben dem gedruckten Label im vorgesehenen Feld.
-    text(data.project,199.2,651.4,9.5,bold,405);
+    text(reportProjectCustomerLabel(data),199.2,651.4,9.5,bold,405);
 
     // Datum direkt unter der Überschrift zentriert ergänzen.
     const dateText=`${formatDate(data.date)}`;
@@ -3217,7 +3223,7 @@ async function createTagesberichtPdf(data){
         continuation.drawText('Material / Sonstige Leistung – Fortsetzung',{x:55,y:pageH-72,size:18,font:bold});
         continuation.drawImage(logo,{x:pageW-180,y:pageH-145,width:112,height:81});
         continuation.drawText(`${data.customer||'Tagesbericht'} · ${formatDate(data.date)}`,{x:55,y:pageH-105,size:10,font:normal});
-        if(data.project)textOnPage(continuation,`Bauvorhaben: ${data.project}`,55,pageH-125,pageW-250,9.5,normal);
+        if(data.project||data.customer)textOnPage(continuation,`Bauvorhaben: ${reportProjectCustomerLabel(data)}`,55,pageH-125,pageW-250,9.5,normal);
         continuation.drawLine({start:{x:55,y:pageH-150},end:{x:pageW-55,y:pageH-150},thickness:0.8,color:rgb(0.75,0.79,0.83)});
         continuation.drawText('Pos.',{x:58,y:pageH-174,size:9.5,font:bold});
         continuation.drawText('Menge',{x:105,y:pageH-174,size:9.5,font:bold});
